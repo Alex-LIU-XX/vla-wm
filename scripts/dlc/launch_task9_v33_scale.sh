@@ -20,6 +20,7 @@ RESOURCE_ID="${RESOURCE_ID:-}"
 SYNC=1
 DRY_RUN=0
 TRAIN_ARGS=()
+REMOTE_ENVS=()
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -30,6 +31,7 @@ while [ $# -gt 0 ]; do
     --resource-id) RESOURCE_ID="$2"; shift 2 ;;
     --no-sync) SYNC=0; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
+    --env) REMOTE_ENVS+=("$2"); shift 2 ;;
     --) shift; TRAIN_ARGS+=("$@"); break ;;
     *) TRAIN_ARGS+=("$1"); shift ;;
   esac
@@ -41,6 +43,9 @@ CONTAINER_REPO="/mnt/data/users/${CPFS_USER}/vla-wm-code"
 CMD="bash ${CONTAINER_REPO}/scripts/dlc/run_task9_v33_scale.sh"
 if [ "${#TRAIN_ARGS[@]}" -gt 0 ]; then
   CMD="$CMD $(python3 -c 'import shlex,sys; print(" ".join(shlex.quote(a) for a in sys.argv[1:]))' "${TRAIN_ARGS[@]}")"
+fi
+if [ "${#REMOTE_ENVS[@]}" -gt 0 ]; then
+  CMD="$(python3 -c 'import shlex,sys; print(" ".join(shlex.quote(a) for a in sys.argv[1:]))' "${REMOTE_ENVS[@]}") $CMD"
 fi
 
 echo "ROOT=$ROOT"
