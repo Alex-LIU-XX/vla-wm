@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import font_manager
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 BASE = ROOT / "results/g05_task0_fewshot"
 OUT = ROOT / "docs/创新点/fig_task9_task0_fewshot_expanded.png"
 TIDS = [3, 4, 5, 6, 7, 8, 9]

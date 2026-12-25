@@ -11,7 +11,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 sys.path.insert(0, str(ROOT / "src/vjepa2_code"))
 sys.path.insert(0, str(ROOT / "tools"))
 import evaluate_task9_vjepa_value as E1  # noqa: E402

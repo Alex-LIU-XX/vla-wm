@@ -20,4 +20,4 @@ arrow((0.11,0.62),(0.44,0.34))   # demo -> G0.5
 arrow((0.66,0.22),(0.80,0.22))   # G0.5 -> eval
 ax.text(0.40,0.48,'1 demo + 18 recovery episodes',ha='center',fontsize=9,style='italic')
 ax.text(0.32,0.53,'perturbation source',ha='center',fontsize=9,style='italic')
-ax.set_xlim(0,1); ax.set_ylim(0,1); fig.tight_layout(); fig.savefig('/root/workspace/wm_robust_vla/results/figures/fig0_pipeline.png',dpi=200,bbox_inches='tight')
+ax.set_xlim(0,1); ax.set_ylim(0,1); fig.tight_layout(); fig.savefig('/root/workspace/vla-wm/results/figures/fig0_pipeline.png',dpi=200,bbox_inches='tight')

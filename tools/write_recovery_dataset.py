@@ -24,10 +24,10 @@ from g05.data.lerobot.lerobot_dataset_v3 import LeRobotDataset
 src=Path('/root/workspace/GalaxeaVLA/data/libero/libero_goal_no_noops_lerobot')
 info=json.load(open(src/'meta/info.json'))
 feats={k:v for k,v in info['features'].items() if k not in ('timestamp','frame_index','episode_index','index','task_index')}
-out=Path('/root/workspace/wm_robust_vla/recovery_lerobot')
+out=Path('/root/workspace/vla-wm/recovery_lerobot')
 if out.exists(): shutil.rmtree(out)
 ds=LeRobotDataset.create(repo_id='local/recovery',fps=20,features=feats,root=out,robot_type='franka',use_videos=True)
-files=sorted(glob.glob('/root/workspace/wm_robust_vla/data/recovery_data/ep_*.npz'))
+files=sorted(glob.glob('/root/workspace/vla-wm/data/recovery_data/ep_*.npz'))
 print('files',len(files))
 for f in files:
     z=np.load(f,allow_pickle=True)

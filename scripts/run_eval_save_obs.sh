@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 ART=/mnt/data/GraspVLA-playground/smoke/GalaxeaVLA__libero_eval_ar_vs_fm_20k__20261222
-ROOT=/root/workspace/wm_robust_vla
+ROOT=/root/workspace/vla-wm
 OUTROOT=$ROOT/results/eval_plus_goal37
 CKPT="$1"
 OUT="$2"

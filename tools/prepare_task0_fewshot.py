@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 sys.path.insert(0, str(ROOT / "tools"))
 from prepare_task9_v31_data import encode_frames, state7_from_state8  # noqa: E402
 

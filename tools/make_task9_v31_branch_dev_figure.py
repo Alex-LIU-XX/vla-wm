@@ -12,7 +12,7 @@ import numpy as np
 from matplotlib import font_manager
 from matplotlib.patches import Rectangle
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 RES = ROOT / "results/task9_value_v31"
 OUT = ROOT / "docs/创新点/fig_task9_v31_branch_dev_explained.png"
 

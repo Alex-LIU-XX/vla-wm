@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import font_manager
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 BASE = ROOT / "results/g05_task9_action_scoring"
 OUT_RANK = ROOT / "docs/创新点/fig_task9_v32_raw_scratch_ranking.png"
 OUT_MPC = ROOT / "docs/创新点/fig_task9_v32_raw_scratch_mpc.png"

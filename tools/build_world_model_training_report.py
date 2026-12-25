@@ -6,7 +6,7 @@ import base64
 import json
 from pathlib import Path
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 DOCS = ROOT / "docs/创新点"
 OUT = ROOT / "results/task9_value_v31_dashboard/training_status.html"
 

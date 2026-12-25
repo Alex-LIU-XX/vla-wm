@@ -2,7 +2,7 @@ import json, numpy as np, matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from pathlib import Path
-D=Path('/mnt/data/wm_robust_vla_data/jepa_ac');OUT=Path('/root/workspace/wm_robust_vla/results/figures')
+D=Path('/mnt/data/wm_robust_vla_data/jepa_ac');OUT=Path('/root/workspace/vla-wm/results/figures')
 plt.rcParams.update({'font.size':10,'axes.spines.top':False,'axes.spines.right':False,'figure.dpi':180})
 Y=np.load(D/'yuheng_progress_target.npz')['all']; M=np.load(D/'meta_arrays.npz');ep=M['episode'];task=M['task']
 fig,axs=plt.subplots(1,2,figsize=(9.2,3.5))

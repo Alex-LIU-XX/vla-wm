@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 D = Path("/mnt/data/wm_robust_vla_data/jepa_ac")
 OUT = ROOT / "docs/创新点"
 

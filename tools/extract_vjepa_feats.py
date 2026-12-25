@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/vjepa2_code"))
 
 from src.hub.backbones import _clean_backbone_key, vjepa2_1_vit_base_384  # noqa: E402
 
-REPO = Path("/root/workspace/wm_robust_vla/src/vjepa2_code")
+REPO = Path("/root/workspace/vla-wm/src/vjepa2_code")
 ROOT = Path("/root/workspace/GalaxeaVLA/data/libero/libero_goal_no_noops_lerobot")
 CKPT = Path("/mnt/data/wm_robust_vla_weights/vjepa2_1/vjepa2_1_vitb_384.pt")
 OUT_DIR = Path("/mnt/data/wm_robust_vla_data")

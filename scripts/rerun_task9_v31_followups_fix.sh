@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -eo pipefail
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 source /root/workspace/GalaxeaVLA/.env
 W=/mnt/data/wm_robust_vla_weights/task9_vjepa_value_v31
 PY=/root/workspace/GalaxeaVLA/.venv/bin/python

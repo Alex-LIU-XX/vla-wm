@@ -24,8 +24,8 @@ from g05.data.lerobot.lerobot_dataset_v3 import LeRobotDataset
 src=Path('/root/workspace/GalaxeaVLA/data/libero/libero_goal_no_noops_lerobot')
 info=json.load(open(src/'meta/info.json'))
 feats={k:v for k,v in info['features'].items() if k not in ('timestamp','frame_index','episode_index','index','task_index')}
-base=Path('/root/workspace/wm_robust_vla/recovery_rots'); base.mkdir(exist_ok=True)
-files=sorted(glob.glob('/root/workspace/wm_robust_vla/data/recovery_data/ep_*.npz'))
+base=Path('/root/workspace/vla-wm/recovery_rots'); base.mkdir(exist_ok=True)
+files=sorted(glob.glob('/root/workspace/vla-wm/data/recovery_data/ep_*.npz'))
 for f in files:
     out=base/Path(f).stem
     if out.exists(): shutil.rmtree(out)

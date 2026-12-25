@@ -40,7 +40,7 @@ for b, v in zip(bars, vals):
     ax.text(b.get_x() + b.get_width() / 2, v + 0.015, f"{v:.3f}", ha="center", fontsize=8)
 ax.axhline(0.7156, color="#8c8c8c", ls="--", lw=0.8)
 fig.tight_layout()
-fig.savefig("/root/workspace/wm_robust_vla/results/figures/fig6_vjepa.png")
+fig.savefig("/root/workspace/vla-wm/results/figures/fig6_vjepa.png")
 plt.close(fig)
 
 # --- AR vs FM held-out 17 ---
@@ -64,6 +64,6 @@ for i, (a, b, c) in enumerate(zip(ar, fm5, fm6)):
         ax.text(i + off, v + 0.25, str(v), ha="center", fontsize=9)
 ax.legend(frameon=False, ncol=3, loc="upper left", fontsize=8)
 fig.tight_layout()
-fig.savefig("/root/workspace/wm_robust_vla/results/figures/fig7_ar_fm.png")
+fig.savefig("/root/workspace/vla-wm/results/figures/fig7_ar_fm.png")
 plt.close(fig)
 print("saved figs 6 and 7")

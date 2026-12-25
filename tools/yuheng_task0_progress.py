@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 DATA = Path("/mnt/data/wm_robust_vla_data/jepa_ac/task0_fewshot")
 REF = ROOT / "results/g05_task0_fewshot/task0_libero_demo_frames_256.npy"
 OUT = DATA / "yuheng_progress.npy"

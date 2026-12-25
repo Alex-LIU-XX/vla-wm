@@ -29,7 +29,7 @@ import torch
 from PIL import Image
 from scipy.spatial.transform import Rotation
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 DATA = Path("/mnt/data/wm_robust_vla_data/jepa_ac")
 OUT = DATA / "task9_20hz"
 DATASET = Path("/root/workspace/GalaxeaVLA/data/libero/libero_goal_no_noops_lerobot")

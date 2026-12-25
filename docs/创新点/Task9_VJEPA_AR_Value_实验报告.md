@@ -295,7 +295,7 @@ value head 是随机初始化、只通过当前/未来 progress 监督学出来�
 ```bash
 source /root/workspace/GalaxeaVLA/.env
 PY=/root/workspace/GalaxeaVLA/.venv/bin/python
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 
 # 20 Hz 数据与 Yuheng 标签
 $PY tools/prepare_task9_20hz_data.py

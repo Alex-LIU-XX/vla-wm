@@ -7,7 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 SUMMARY = ROOT / "results" / "chunk_study_summary.json"
 OUT = ROOT / "results" / "figures" / "fig_chunk_size.png"
 

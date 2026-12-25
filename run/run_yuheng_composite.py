@@ -12,7 +12,7 @@ def combo(i): return Image.fromarray(np.concatenate([np.asarray(ext[i]),np.asarr
 configs={'ext_2':('ext',[0,15]),'wrist_2':('wrist',[0,15]),'combo_2':('combo',[0,15]),'combo_6':('combo',[0,3,6,9,12,15])}
 model=Yuheng('4b',weights_dir='/mnt/data/wm_robust_vla_weights/yuheng/Yuheng-4B',device='cuda:0')
 # recovery final queries
-files=sorted(glob.glob('/root/workspace/wm_robust_vla/data/random_recovery/*.npz'))+sorted(glob.glob('/root/workspace/wm_robust_vla/data/coverage_recovery/*.npz'))
+files=sorted(glob.glob('/root/workspace/vla-wm/data/random_recovery/*.npz'))+sorted(glob.glob('/root/workspace/vla-wm/data/coverage_recovery/*.npz'))
 qext=[]; qwr=[]; names=[]
 for f in files:
  try:z=np.load(f,allow_pickle=True); _=z['images']

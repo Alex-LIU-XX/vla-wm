@@ -4,7 +4,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
-ROOT=Path('/root/workspace/wm_robust_vla')
+ROOT=Path('/root/workspace/vla-wm')
 s=json.load(open(ROOT/'results/reward_transfer_summary.json'))
 hs=['1','4','6']; labels=['H=1\n0.25s','H=4\n1.0s','H=6\n1.5s']
 real_mae=[s[h]['real_test']['progress_mae'] for h in hs]

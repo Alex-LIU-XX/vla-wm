@@ -6,7 +6,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 
-OUT = Path("/root/workspace/wm_robust_vla/docs/创新点/fig_task9_value_architecture.png")
+OUT = Path("/root/workspace/vla-wm/docs/创新点/fig_task9_value_architecture.png")
 
 
 def box(ax, x, y, w, h, text, fc="#eef3f9", ec="#8fa9c2", fs=8.2, weight="normal"):

@@ -153,7 +153,7 @@ for p in (cover_pdf, toc_pdf, body_pdf):
 writer.add_metadata({
     "/Title": "从联合潜空间世界模型到 G0.5 的潜空间强化学习",
     "/Subject": "LIBERO-Goal → LIBERO-Object 的方案审计与实验规划",
-    "/Author": "wm_robust_vla",
+    "/Author": "vla-wm",
     "/Keywords": "V-JEPA 2-AC; LIBERO; G0.5; latent world model; GRPO; dense reward",
 })
 # outline

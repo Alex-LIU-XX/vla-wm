@@ -5,8 +5,8 @@ from libero.libero import benchmark, get_libero_path
 from libero.libero.envs import OffScreenRenderEnv
 sys.path.insert(0,'/root/workspace/GalaxeaVLA/experiments/libero')
 from libero_eval_utils import quat2axisangle
-d=np.load('/root/workspace/wm_robust_vla/data/demo_stove.npz'); S=d['states7']; S0=S[0]
-ids=json.load(open('/root/workspace/wm_robust_vla/configs/eval_sets/selection.json'))['libero_goal']
+d=np.load('/root/workspace/vla-wm/data/demo_stove.npz'); S=d['states7']; S0=S[0]
+ids=json.load(open('/root/workspace/vla-wm/configs/eval_sets/selection.json'))['libero_goal']
 b=benchmark.get_benchmark_dict()['libero_goal']()
 out={}
 for tid in ids:
@@ -19,8 +19,8 @@ for tid in ids:
     out[tid]=dist
     env.close()
 print(json.dumps(out,indent=2))
-json.dump(out,open('/root/workspace/wm_robust_vla/results/init_dist.json','w'))
+json.dump(out,open('/root/workspace/vla-wm/results/init_dist.json','w'))
 # compare to baseline
-base={r['task_id']:r['success'] for r in [json.loads(l) for l in open('/root/workspace/wm_robust_vla/results/eval_plus_goal37/base_ar20k/libero_goal/episodes.jsonl')]}
+base={r['task_id']:r['success'] for r in [json.loads(l) for l in open('/root/workspace/vla-wm/results/eval_plus_goal37/base_ar20k/libero_goal/episodes.jsonl')]}
 for k in sorted(out,key=lambda x:out[x],reverse=True):
     print(k,round(out[k],3),base[k])

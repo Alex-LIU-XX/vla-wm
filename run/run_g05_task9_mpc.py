@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 # IMPORTANT: force the *base* LIBERO task order (task 7 = turn_on_the_stove).
 # eval_plus_env.sh points config/PYTHONPATH at LIBERO-plus, where task 7 is a
 # different task and success is not the stove knob.

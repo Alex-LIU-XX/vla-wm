@@ -179,7 +179,7 @@ C2 的 35 次决策：
 ### 复现命令
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 source /mnt/data/GraspVLA-playground/smoke/GalaxeaVLA__libero_eval_ar_vs_fm_20k__20261222/config/eval_plus_env.sh
 PY=/root/workspace/GalaxeaVLA/.venv/bin/python
 

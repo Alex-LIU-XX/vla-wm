@@ -128,7 +128,7 @@
 ### 复现命令
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 source /root/workspace/GalaxeaVLA/.env
 PY=/root/workspace/GalaxeaVLA/.venv/bin/python
 

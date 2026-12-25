@@ -6,7 +6,7 @@ import os
 import shutil
 from pathlib import Path
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 DATA_ROOT = Path("/mnt/data/wm_robust_vla_data/jepa_ac")
 OUT = ROOT / "tools/scale_plan_section.html"
 

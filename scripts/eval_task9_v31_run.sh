@@ -2,7 +2,7 @@
 set -eo pipefail
 CKPT="$1"
 TAG="$2"
-ROOT=/root/workspace/wm_robust_vla
+ROOT=/root/workspace/vla-wm
 PY=/root/workspace/GalaxeaVLA/.venv/bin/python
 OUT="$ROOT/results/task9_value_v31"
 mkdir -p "$OUT"

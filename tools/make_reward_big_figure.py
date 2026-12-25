@@ -4,7 +4,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
-ROOT=Path('/root/workspace/wm_robust_vla')
+ROOT=Path('/root/workspace/vla-wm')
 old=json.load(open(ROOT/'results/reward_transfer_summary.json'))
 new=json.load(open(ROOT/'results/reward_transfer_big30_summary.json'))
 # old keys '1','4','6'; new keys '4_real','4_both','6_real','6_both'

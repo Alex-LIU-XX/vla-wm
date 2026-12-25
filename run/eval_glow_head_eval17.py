@@ -1,17 +1,17 @@
 import sys,json
 from pathlib import Path
 import numpy as np, torch, torch.nn.functional as F
-ROOT=Path('/root/workspace/wm_robust_vla'); sys.path.insert(0,str(ROOT/'src/vjepa2_code'))
+ROOT=Path('/root/workspace/vla-wm'); sys.path.insert(0,str(ROOT/'src/vjepa2_code'))
 from src.hub.backbones import _clean_backbone_key,vjepa2_ac_vit_giant
 import src.models.utils.modules as _vj_mod
 _orig=_vj_mod.rotate_queries_or_keys; _vj_mod.rotate_queries_or_keys=lambda x,pos:_orig(x,pos.to(x.dtype))
 D=Path('/mnt/data/wm_robust_vla_data/jepa_ac');DEV='cuda'
 sys.path.insert(0,str(ROOT/'run')); from train_latent_reward_heads import Head
-rows=[json.loads(l) for l in open('/root/workspace/wm_robust_vla/results/eval_plus_goal37/base_ar20k_finalobs/libero_goal/episodes.jsonl')]
+rows=[json.loads(l) for l in open('/root/workspace/vla-wm/results/eval_plus_goal37/base_ar20k_finalobs/libero_goal/episodes.jsonl')]
 # load images 256
 ims=[]; labels=[]
 for r in rows:
- z=np.load(f"/root/workspace/wm_robust_vla/results/eval_plus_goal37/base_ar20k_finalobs/final_obs/{r['task_id']}.npz"); ims.append(z['ext']); labels.append(bool(z['success']))
+ z=np.load(f"/root/workspace/vla-wm/results/eval_plus_goal37/base_ar20k_finalobs/final_obs/{r['task_id']}.npz"); ims.append(z['ext']); labels.append(bool(z['success']))
 x=torch.from_numpy(np.stack(ims)).cuda().float().permute(0,3,1,2)/255.
 x=(x-torch.tensor([0.485,0.456,0.406],device=DEV)[None,:,None,None])/torch.tensor([0.229,0.224,0.225],device=DEV)[None,:,None,None]
 x=x.unsqueeze(2).repeat(1,1,2,1,1)

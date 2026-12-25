@@ -24,4 +24,4 @@ box(3.95,0.85,3.35,1.35,'FM VLA 2B\nfull-parameter SFT\n1000 steps, lr 1e-6','#f
 box(7.75,0.85,3.35,1.35,'Validation\nheld-out 17 · all 37\ncross-axis 35 · unseen 132','#d0e0e3')
 arrow(3.50,1.52,3.90,1.52); arrow(7.30,1.52,7.70,1.52)
 ax.text(0.15,0.35,'Stage 0: state WM excludes target task 9.  Stage 1: perturb 20 training tasks.  Stage 2: WM MPC recovery.  Stage 3: FM full SFT.  Stage 4: multi-split evaluation.',fontsize=8.6,color='#333333')
-fig.tight_layout(); fig.savefig('/root/workspace/wm_robust_vla/results/figures/fig_pipeline_fm.png'); plt.close(fig)
+fig.tight_layout(); fig.savefig('/root/workspace/vla-wm/results/figures/fig_pipeline_fm.png'); plt.close(fig)

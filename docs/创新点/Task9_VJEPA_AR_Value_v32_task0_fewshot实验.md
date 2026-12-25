@@ -189,7 +189,7 @@ few-shot 模型的 MAE 更低，但原因是它把绝大多数帧都预测成接
 ### 复现命令
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 source /mnt/data/GraspVLA-playground/smoke/GalaxeaVLA__libero_eval_ar_vs_fm_20k__20261222/config/eval_plus_env.sh
 PY=/root/workspace/GalaxeaVLA/.venv/bin/python
 

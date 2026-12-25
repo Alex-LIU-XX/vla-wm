@@ -11,10 +11,10 @@ from wm_recover_test import load_wm,plan
 
 def get_state(obs): return np.concatenate([obs['robot0_eef_pos'],quat2axisangle(obs['robot0_eef_quat']),obs['robot0_gripper_qpos'][:1]]).astype(np.float32)
 def get_state8(obs): return np.concatenate([obs['robot0_eef_pos'],quat2axisangle(obs['robot0_eef_quat']),obs['robot0_gripper_qpos']]).astype(np.float32)
-ap=argparse.ArgumentParser(); ap.add_argument('--attempts',type=int,default=3); ap.add_argument('--noise',type=float,default=0.06); ap.add_argument('--out',default='/root/workspace/wm_robust_vla/data/random_recovery'); ap.add_argument('--render',type=int,default=512); ap.add_argument('--seed',type=int,default=0)
+ap=argparse.ArgumentParser(); ap.add_argument('--attempts',type=int,default=3); ap.add_argument('--noise',type=float,default=0.06); ap.add_argument('--out',default='/root/workspace/vla-wm/data/random_recovery'); ap.add_argument('--render',type=int,default=512); ap.add_argument('--seed',type=int,default=0)
 args=ap.parse_args(); out=Path(args.out); out.mkdir(parents=True,exist_ok=True); rng=np.random.RandomState(args.seed)
-ids=json.load(open('/root/workspace/wm_robust_vla/configs/eval_sets/selection_train20.json'))['libero_goal']
-m,norm=load_wm('/mnt/data/wm_robust_vla_weights/wm_state.pt'); d=np.load('/root/workspace/wm_robust_vla/data/demo_stove.npz'); S=d['states7']; A=d['actions']
+ids=json.load(open('/root/workspace/vla-wm/configs/eval_sets/selection_train20.json'))['libero_goal']
+m,norm=load_wm('/mnt/data/wm_robust_vla_weights/wm_state.pt'); d=np.load('/root/workspace/vla-wm/data/demo_stove.npz'); S=d['states7']; A=d['actions']
 b=benchmark.get_benchmark_dict()['libero_goal'](); summary={}
 summary={}
 for tid in ids:

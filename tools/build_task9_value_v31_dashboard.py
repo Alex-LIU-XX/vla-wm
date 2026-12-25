@@ -15,7 +15,7 @@ from plotly.subplots import make_subplots
 from PIL import Image
 from scipy.spatial.transform import Rotation
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 RES = ROOT / "results"
 DATA = Path("/mnt/data/wm_robust_vla_data/jepa_ac/task9_v31")
 RAW = DATA / "raw"
@@ -505,7 +505,7 @@ def main():
 ## 打开方式
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 bash scripts/serve_task9_v31_dashboard.sh 8767
 # http://127.0.0.1:8767/
 ```

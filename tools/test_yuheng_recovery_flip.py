@@ -6,7 +6,7 @@ sys.path.insert(0,'/mnt/data/yuheng_deps'); sys.path.insert(0,'/root/workspace/Y
 from yuheng import Yuheng
 D=Path('/mnt/data/wm_robust_vla_data/jepa_ac'); M=np.load(D/'meta_arrays.npz'); ep=M['episode']; fr=np.load(D/'frames_ext_256.npy',mmap_mode='r'); demo=np.where(ep==383)[0]
 key_idx=[0,3,6,9,12,15]; refs=[Image.fromarray(np.asarray(fr[demo[k]])) for k in key_idx]; rprog=[k/(len(key_idx)-1) for k in range(len(key_idx))]
-files=sorted(glob.glob('/root/workspace/wm_robust_vla/data/random_recovery/*.npz'))+sorted(glob.glob('/root/workspace/wm_robust_vla/data/coverage_recovery/*.npz'))
+files=sorted(glob.glob('/root/workspace/vla-wm/data/random_recovery/*.npz'))+sorted(glob.glob('/root/workspace/vla-wm/data/coverage_recovery/*.npz'))
 q=[]; q0=[]; names=[]
 for f in files:
  try:z=np.load(f,allow_pickle=True); _=z['images']

@@ -24,5 +24,5 @@ ax=axs[1]
 ax.bar(x-w,b,w,color='#8c8c8c'); ax.bar(x,m,w,color='#55a868'); ax.bar(x+w,a,w,color='#4c72b0')
 ax.set_xticks(x); ax.set_xticklabels(cats,rotation=18,ha='right',fontsize=9); ax.set_ylim(0,115); ax.set_ylabel('Success rate (%)')
 ax.set_title('Unseen 132: perturbation categories')
-fig.tight_layout(); fig.savefig('/root/workspace/wm_robust_vla/results/figures/fig8_fm_full_validation.png'); plt.close(fig)
+fig.tight_layout(); fig.savefig('/root/workspace/vla-wm/results/figures/fig8_fm_full_validation.png'); plt.close(fig)
 print('saved')

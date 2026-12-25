@@ -12,7 +12,7 @@ import torch
 from sklearn.linear_model import Ridge
 from sklearn.metrics import r2_score
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 sys.path.insert(0, str(ROOT / "src/vjepa2_code"))
 sys.path.insert(0, str(ROOT / "tools"))
 from src.hub.backbones import vjepa2_ac_vit_giant  # noqa: E402

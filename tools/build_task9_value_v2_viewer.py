@@ -19,7 +19,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 sys.path.insert(0, str(ROOT / "src/vjepa2_code"))
 sys.path.insert(0, str(ROOT / "tools"))
 from src.models.ac_value_predictor_v2 import ACValuePredictorV2  # noqa: E402
@@ -305,7 +305,7 @@ def main():
 直接打开 [`index.html`](index.html)；或使用支持 Range 的本地服务（视频拖动更可靠）：
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 bash scripts/serve_task9_v2_viewer.sh 8766
 # 打开 http://127.0.0.1:8766/
 ```

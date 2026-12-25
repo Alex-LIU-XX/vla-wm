@@ -1,11 +1,11 @@
-# wm_robust_vla 代码库导览
+# vla-wm 代码库导览
 
 > 一份给维护者和迁移者的代码地图：这个仓库怎样把 LIBERO 的成功演示、反事实分支和 Yuheng 过程分，变成 task9 的 V-JEPA 2-AC 价值模型，再用它给 G0.5 的动作打分或做闭环 MPC。
 
 | 项目 | 内容 |
 | --- | --- |
-| 项目 | wm_robust_vla |
-| 代码版本 | main（首次提交，2026-12-25）；后续以 `git log` 为准 |
+| 项目 | vla-wm |
+| 代码版本 | main（2026-12-25；首次导入 + 改名 `vla-wm`；以 `git log` 为准） |
 | 覆盖范围 | 全仓代码、docs、小型参考数据；外部 GalaxeaVLA / GalaxeaVLA_dlc / LIBERO-plus / Yuheng 与 `/mnt/data` 产物不在本仓库内 |
 | 读者 | 刚接手仓库的工程师、准备迁移环境或复现实验的维护者 |
 | 最近核对 | 2026-12-25 |
@@ -77,12 +77,12 @@ flowchart LR
 
 **前置条件**：当前仓库本身只包含代码、文档和小参考数据；完整训练/评测需要外部环境、数据、权重和 GPU。下面先给不启动长任务的最小验证。
 
-**工作目录**：`/root/workspace/wm_robust_vla`。
+**工作目录**：`/root/workspace/vla-wm`。
 
 **第 1 步：纯代码检查**
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 /root/workspace/GalaxeaVLA/.venv/bin/python -m py_compile \
   run/train_task9_vjepa_value_v31.py \
   tools/evaluate_task9_vjepa_value_v31.py \
@@ -95,7 +95,7 @@ bash -n scripts/run_eval.sh
 前置：`/mnt/data/wm_robust_vla_data/jepa_ac` 和 `results/` 里的本地产物还在；它们不在 git 里。
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 PY=/root/workspace/GalaxeaVLA/.venv/bin/python
 $PY tools/build_scale_plan_section.py      # 写 tools/scale_plan_section.html
 $PY tools/build_task9_value_v31_dashboard.py  # 写 results/task9_value_v31_dashboard/index.html
@@ -110,16 +110,16 @@ $PY tools/build_task9_value_v31_dashboard.py  # 写 results/task9_value_v31_dash
 - 找不到 `/mnt/data/...`：外部数据/权重没有挂载，见 §8。
 - 找不到 `libero` / `robosuite`：LIBERO-plus 或 base LIBERO 没有准备，见 §8。
 
-**已实际验证**：本次提交前执行了上面的 Python 语法检查、`bash -n scripts/run_eval.sh`，以及两个 builder；`build_scale_plan_section.py` 在删除旧 4fps 缓存后成功重建，`build_task9_value_v31_dashboard.py` 输出 `index.html`（约 340 KB，58 张图、10 个 branch gallery 点）。
+**已实际验证**：本次提交前执行了上面的 Python 语法检查、`bash -n scripts/run_eval.sh`，以及两个 builder；`build_scale_plan_section.py` 在删除旧 4fps 缓存后成功重建，`build_task9_value_v31_dashboard.py` 输出 `index.html`（约 340 KB，58 张图、10 个 branch gallery 点）。改名到 `vla-wm` 后还跑过 10 步训练 smoke（约 9.2 s）和 `run_g05_task9_mpc.py --help`，均通过。
 
-**尚未验证**：本次提交前没有重新跑完整 task9 训练、G0.5 评测或 Yuheng 标注；它们需要 GPU、外部数据和权重。
+**尚未验证**：本次提交前没有重新跑完整 task9 训练、G0.5 闭环 MPC 或 Yuheng 标注；它们需要 GPU、外部数据和权重。完整复现清单和最短命令见 [`reproduction.md`](reproduction.md)。
 
 ## 4. 仓库里有什么
 
 **一句话**：`run/` 是训练/采集/控制入口，`tools/` 是数据处理、分析、图和报告，`src/vjepa2_code/` 是 vendored V-JEPA 2-AC，`docs/` 是报告和代码文档，`results/` 大多是生成产物。
 
 ```text
-wm_robust_vla/
+vla-wm/
 ├── README.md                根导航、运行环境、外部依赖与迁移清单
 ├── run/                     训练 / 评测 / 恢复数据生成入口
 ├── tools/                   数据转换、Yuheng 标注、分析、作图、报告/仪表盘
@@ -260,6 +260,7 @@ flowchart LR
 | Yuheng | dense progress 标注 | `/root/workspace/Yuheng`、`/mnt/data/yuheng_deps` |
 | V-JEPA 2-AC checkpoint | encoder 特征提取、predictor 初始化 | `/mnt/data/wm_robust_vla_weights/vjepa2_ac/vjepa2-ac-vitg.pt` |
 | 数据/权重/run | 特征、世界模型、G0.5 权重与训练 run | `/mnt/data/wm_robust_vla_*` |
+| 复现指南 | 需要哪些代码库/数据/权重、最短命令、验收参考 | [`docs/reproduction.md`](reproduction.md) |
 
 **配置从哪里读**：
 
@@ -277,6 +278,8 @@ flowchart LR
 **边界**：仓库不包含 GALAXEA VLA 的 policy server、不包含 LIBERO 安装、不包含 Yuheng 模型、不包含 20 GB 级旧 4fps 缓存、不包含 `/mnt/data` 数据和权重。Git 里只保留小型参考数据和代码。
 
 **当前数据状态**：2026-12-25 删除了旧的全任务 4fps 缓存（约 20.2 GB）；当前 `jepa_ac/` 约 14.8 GB，主要是 task9 20Hz / 反事实 / 随机数据与 task0 few-shot。`int8` feature 和在线编码已决定不做/暂不考虑，主训练用离线 fp16 feature。
+
+**项目名与外部目录**：仓库名已改为 `vla-wm`，但 `/mnt/data/wm_robust_vla_data`、`/mnt/data/wm_robust_vla_weights`、`/mnt/data/wm_robust_vla_runs` 保留历史名；代码继续使用这些路径，迁移时可保留或软链。
 
 ## 9. 想改东西时看哪里
 
@@ -324,6 +327,7 @@ flowchart LR
 - **两份 GalaxeaVLA**：`scripts/run_eval.sh` 和部分 G0.5 脚本用 `/root/workspace/GalaxeaVLA_dlc`，其他脚本用 `/root/workspace/GalaxeaVLA`。迁移时如果只保留一份，需要统一 `G05` 并重新验证 policy server。
 - **LIBERO 任务表**：base LIBERO 和 LIBERO-plus 的同学任务编号不同；task9 stove 必须用 `configs/libero_base_config`。历史上曾经因为用错任务表把 task 7 当成 stove。
 - **旧 4fps 缓存已删除**：`features_ext_2ac.npy`、`frames_ext_256.npy`、`meta_arrays.npz` 等根目录旧文件不在了；`tools/build_task9_value_v2_viewer.py`、`tools/build_task9_value_v3_viewer.py`、`tools/build_yuheng_viewer.py` 和 v2/v3 旧训练脚本如果仍读它们，会失败；当前 v3.1/v3.2 主线只读 `task9_20hz` 与 `task9_v31`。
+- **当前数据生成脚本仍有旧缓存依赖**：`tools/extract_yuheng_progress_task9_20hz.py` 和 `tools/prepare_task9_20hz_data.py` 仍读取旧 4fps 文件做参考帧/一致性校验。最小复现请使用准备好的 `task9_20hz` / `task9_v31` 数据；若要从零生成，需要恢复旧缓存或改参考帧逻辑（见 [`reproduction.md`](reproduction.md) §3.2）。
 - **结果/仪表盘不入 git**：`results/` 下大目录和 viewer/dashboard 是生成物；重建需要原机器的 data/results。README 里对 dashboard/viewer 的链接在本机有效，clone 后需要生成。
 - **没有独立 pytest 套件**：仓库没有针对本项目的单元测试；当前验证方式是 `py_compile` + builder 重建 + 外部 GPU smoke。`src/vjepa2_code` 自带上游测试，但不是本项目回归测试。
 - **V-JEPA 代码是 vendored**：本地修改 `ac_predictor.py` 并新增了 value predictor 文件；升级上游时不要整目录覆盖，先 diff 保留本地改动。
@@ -337,7 +341,7 @@ flowchart LR
 | 早期报告里的“4fps 特征” | 当前 task9 主线是 20Hz 数据；旧 4fps 已删除 | 旧报告只作历史，不要直接复跑旧命令 |
 | `docs/README.md` 里有指向 `results/` viewer 的链接 | viewer 目录是生成物，不在 git | 迁移后需要重新生成或从原机器拷贝 |
 
-**本次没有验证**：完整 task9 训练/评测、G0.5 闭环 MPC、Yuheng 标注、LIBERO/Galaxea 环境启动。它们需要外部仓库、GPU 和数据；本次只验证了代码语法与报告/仪表盘生成。
+**本次没有验证**：完整 task9 训练/评测、G0.5 闭环 MPC、Yuheng 标注、LIBERO/Galaxea 环境启动。它们需要外部仓库、GPU 和数据；本次验证了代码语法、10 步训练 smoke、G0.5 MPC `--help` 与报告/仪表盘生成。
 
 **需要维护者确认**：
 
@@ -358,7 +362,7 @@ flowchart LR
 - LIBERO base 配置：[`configs/libero_base_config/config.yaml`](../configs/libero_base_config/config.yaml)
 - 文档索引：[`docs/README.md`](README.md)
 
-**本次实际执行的验证**（2026-12-25，工作目录 `/root/workspace/wm_robust_vla`）：
+**本次实际执行的验证**（2026-12-25，工作目录 `/root/workspace/vla-wm`）：
 
 ```bash
 /root/workspace/GalaxeaVLA/.venv/bin/python -m py_compile \
@@ -368,10 +372,18 @@ flowchart LR
 bash -n scripts/run_eval.sh
 /root/workspace/GalaxeaVLA/.venv/bin/python tools/build_scale_plan_section.py
 /root/workspace/GalaxeaVLA/.venv/bin/python tools/build_task9_value_v31_dashboard.py
+
+# 2026-12-25 rename 后 smoke（10 步；输出到 /tmp）
+/root/workspace/GalaxeaVLA/.venv/bin/python run/train_task9_vjepa_value_v31.py \
+  --raw-action --init-v3 "" --steps 10 --batch 2 --eval-every 0 --val-per-l 2 \
+  --skip-init-eval --use-random --use-branch --branch-batch 1 \
+  --name smoke_vla_wm --out-dir /tmp/vla_wm_smoke
+/root/workspace/GalaxeaVLA/.venv/bin/python run/run_g05_task9_mpc.py --help
 ```
 
-结果：语法检查通过；`build_scale_plan_section.py` 写出 `tools/scale_plan_section.html`；`build_task9_value_v31_dashboard.py` 写出 `results/task9_value_v31_dashboard/index.html`（约 340 KB，58 张图，10 个 branch gallery 点）。删除旧 4fps 缓存后，`jepa_ac/` 从约 34.9 GB 降到约 14.8 GB。
+结果：语法检查通过；`build_scale_plan_section.py` 写出 `tools/scale_plan_section.html`；`build_task9_value_v31_dashboard.py` 写出 `results/task9_value_v31_dashboard/index.html`（约 340 KB，58 张图，10 个 branch gallery 点）；10 步 smoke 约 9.2 s，打印 `model params 326.236555` 和 `branch train/val triplets {'train': 2065, 'val': 230}`；MPC `--help` 正常。删除旧 4fps 缓存后，`jepa_ac/` 从约 34.9 GB 降到约 14.8 GB。
 
 **更新记录**：
 
 - 2026-12-25：初版；记录外部依赖、迁移清单、旧 4fps 缓存删除，以及 int8/在线编码决策。
+- 2026-12-25：仓库改名 `vla-wm`；新增 [`reproduction.md`](reproduction.md)，记录外部代码库/数据/权重和最短复现路径；补 10 步 smoke 与 MPC `--help` 验证。

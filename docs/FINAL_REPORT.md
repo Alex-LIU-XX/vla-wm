@@ -260,10 +260,10 @@
 
 ### 6.2 代码与数据
 
-- 实验根目录：`/root/workspace/wm_robust_vla/`
-- 完整报告：`/root/workspace/wm_robust_vla/docs/FINAL_REPORT.md`（本文）
-- 汇总 JSON：`/root/workspace/wm_robust_vla/results/results_summary.json`
-- 图：`/root/workspace/wm_robust_vla/results/figures/`
+- 实验根目录：`/root/workspace/vla-wm/`
+- 完整报告：`/root/workspace/vla-wm/docs/FINAL_REPORT.md`（本文）
+- 汇总 JSON：`/root/workspace/vla-wm/results/results_summary.json`
+- 图：`/root/workspace/vla-wm/results/figures/`
 - 状态 WM 训练：`run/train_wm_state7_fast.py`
 - WM 控制器：`run/wm_recover_test.py`
 - 随机恢复数据生成：`run/gen_random_recovery.py`
@@ -294,7 +294,7 @@
 
 ```bash
 cd /root/workspace/GalaxeaVLA
-.venv/bin/python /root/workspace/wm_robust_vla/run/train_wm_state7_fast.py
+.venv/bin/python /root/workspace/vla-wm/run/train_wm_state7_fast.py
 # 输出 /mnt/data/wm_robust_vla_weights/wm_state.pt
 ```
 
@@ -302,16 +302,16 @@ cd /root/workspace/GalaxeaVLA
 
 ```bash
 cd /root/workspace/LIBERO-plus
-LIBERO_CONFIG_PATH=/root/workspace/wm_robust_vla/configs/libero_plus_config \
-MUJOCO_GL=egl .venv/bin/python /root/workspace/wm_robust_vla/run/gen_random_recovery.py --n 30 --noise 0.06
+LIBERO_CONFIG_PATH=/root/workspace/vla-wm/configs/libero_plus_config \
+MUJOCO_GL=egl .venv/bin/python /root/workspace/vla-wm/run/gen_random_recovery.py --n 30 --noise 0.06
 ```
 
 ### 7.3 写 LeRobot 数据集
 
 ```bash
 cd /root/workspace/GalaxeaVLA
-.venv/bin/python /root/workspace/wm_robust_vla/tools/write_random_single.py
-# 输出 /root/workspace/wm_robust_vla/data/random_rots/ep_rand_*
+.venv/bin/python /root/workspace/vla-wm/tools/write_random_single.py
+# 输出 /root/workspace/vla-wm/data/random_rots/ep_rand_*
 ```
 
 ### 7.4 微调 G0.5
@@ -320,7 +320,7 @@ cd /root/workspace/GalaxeaVLA
 cd /root/workspace/GalaxeaVLA
 source .venv/bin/activate
 CKPT=/mnt/data/GraspVLA-playground/smoke/GalaxeaVLA__dlc_ar_8xh200/libero_g05_ar_20k_dlc_8xh200_bs32/libero_g05_ar_20k_bs32_20261221/checkpoints/step_20000.pt
-G05_OUTPUT_DIR=/root/workspace/wm_robust_vla/logs/runs G05_OPEN_LOOP=0 EXP_NAME=onedemo_random_all_500 \
+G05_OUTPUT_DIR=/root/workspace/vla-wm/logs/runs G05_OPEN_LOOP=0 EXP_NAME=onedemo_random_all_500 \
 bash scripts/run/finetune.sh 1 libero_g05_ar_bs8_8bit_4090 \
   --dataset configs/data/one_demo_random.yaml \
   ++model.max_steps=500 ++model.batch_size=8 ++model.pretrained_ckpt=$CKPT
@@ -331,17 +331,17 @@ bash scripts/run/finetune.sh 1 libero_g05_ar_bs8_8bit_4090 \
 ### 7.5 评测
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 bash scripts/run_eval.sh \
-  /root/workspace/wm_robust_vla/logs/runs/libero_g05_ar_bs8_8bit_4090/onedemo_random_all_500/checkpoints/step_500.pt \
-  /root/workspace/wm_robust_vla/results/eval_plus_goal37/random_all_eval17 12609 random_all \
-  /root/workspace/wm_robust_vla/configs/eval_sets/selection_eval17.json
+  /root/workspace/vla-wm/logs/runs/libero_g05_ar_bs8_8bit_4090/onedemo_random_all_500/checkpoints/step_500.pt \
+  /root/workspace/vla-wm/results/eval_plus_goal37/random_all_eval17 12609 random_all \
+  /root/workspace/vla-wm/configs/eval_sets/selection_eval17.json
 ```
 
 如果 checkpoint 的 `effective_config.json` / `.hydra/config.yaml` 中 `hf_processor_path`、`ckpt_dir` 仍是相对路径，先运行：
 
 ```bash
-.venv/bin/python /root/workspace/wm_robust_vla/tools/patch_run_config.py <run_dir>
+.venv/bin/python /root/workspace/vla-wm/tools/patch_run_config.py <run_dir>
 ```
 
 ---
@@ -560,7 +560,7 @@ unseen 132 是从 `selection_stove_axis175`（157 个任务）里去掉全部 37
 仓库已按 `repo-layout` 规范整理；根目录只保留 README 与角色目录。完整导航见根目录 `README.md`。
 
 ```text
-/root/workspace/wm_robust_vla/
+/root/workspace/vla-wm/
 ├── README.md
 ├── configs/
 │   ├── eval_sets/selection*.json     评测任务集

@@ -3,7 +3,7 @@ from pathlib import Path
 from collections import Counter
 
 def load(name):
-    p=Path('/root/workspace/wm_robust_vla/results/eval_plus_goal37')/name/'libero_goal'/'episodes.jsonl'
+    p=Path('/root/workspace/vla-wm/results/eval_plus_goal37')/name/'libero_goal'/'episodes.jsonl'
     rows=[json.loads(l) for l in open(p)]
     s=sum(bool(r['success']) for r in rows)
     cats=Counter(r.get('category') for r in rows)

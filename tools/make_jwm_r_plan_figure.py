@@ -63,5 +63,5 @@ box(28, 1.8, 37, 5.0, "Evaluation only", "Goal: in-distribution  ·  Object: WM/
 arrow(88, 14.5, 70, 6.8, color="#777777", dash=True, rad=-0.15)
 
 fig.tight_layout()
-fig.savefig("/root/workspace/wm_robust_vla/docs/创新点/fig_jwm_r_plan.png", dpi=220, bbox_inches="tight")
+fig.savefig("/root/workspace/vla-wm/docs/创新点/fig_jwm_r_plan.png", dpi=220, bbox_inches="tight")
 print("saved")

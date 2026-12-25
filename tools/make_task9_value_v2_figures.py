@@ -27,7 +27,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--log-prefix", required=True)
     ap.add_argument("--eval-json", required=True)
-    ap.add_argument("--fig-dir", default=str(Path("/root/workspace/wm_robust_vla/docs/创新点")))
+    ap.add_argument("--fig-dir", default=str(Path("/root/workspace/vla-wm/docs/创新点")))
     args = ap.parse_args()
     train = read_jsonl(args.log_prefix + "_train.jsonl")
     vals = read_jsonl(args.log_prefix + "_val.jsonl")

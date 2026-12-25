@@ -14,12 +14,12 @@ def get_state(obs):
 def get_state8(obs):
     return np.concatenate([obs['robot0_eef_pos'], quat2axisangle(obs['robot0_eef_quat']), obs['robot0_gripper_qpos']]).astype(np.float32)
 
-ap=argparse.ArgumentParser(); ap.add_argument('--ids',default='/root/workspace/wm_robust_vla/configs/eval_sets/selection_train20.json'); ap.add_argument('--out',default='/root/workspace/wm_robust_vla/data/recovery_data'); ap.add_argument('--render',type=int,default=512); ap.add_argument('--recover_thresh',type=float,default=0.05); ap.add_argument('--max_recover',type=int,default=20); ap.add_argument('--max_steps',type=int,default=100); ap.add_argument('--all',action='store_true')
+ap=argparse.ArgumentParser(); ap.add_argument('--ids',default='/root/workspace/vla-wm/configs/eval_sets/selection_train20.json'); ap.add_argument('--out',default='/root/workspace/vla-wm/data/recovery_data'); ap.add_argument('--render',type=int,default=512); ap.add_argument('--recover_thresh',type=float,default=0.05); ap.add_argument('--max_recover',type=int,default=20); ap.add_argument('--max_steps',type=int,default=100); ap.add_argument('--all',action='store_true')
 args=ap.parse_args(); out=Path(args.out); out.mkdir(parents=True,exist_ok=True)
 ids=json.load(open(args.ids))['libero_goal']
 if args.all: ids=ids
 m,norm=load_wm('/mnt/data/wm_robust_vla_weights/wm_state.pt')
-d=np.load('/root/workspace/wm_robust_vla/data/demo_stove.npz'); S=d['states7']; A=d['actions']
+d=np.load('/root/workspace/vla-wm/data/demo_stove.npz'); S=d['states7']; A=d['actions']
 b=benchmark.get_benchmark_dict()['libero_goal']()
 summary={}
 for tid in ids:

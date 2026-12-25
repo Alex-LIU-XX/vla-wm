@@ -16,7 +16,7 @@ arr=np.full(len(ep),np.nan,np.float32); arr[ids]=np.array(scores,np.float32)
 np.savez(D/'yuheng_progress_target_wrist.npz',idx=ids,progress=arr[ids],all=arr,keyframes=key_idx)
 print('target wrist done',round(time.time()-t0,1),flush=True)
 # recovery final wrist frames (from 512 rgb videos stored in npz)
-files=sorted(glob.glob('/root/workspace/wm_robust_vla/data/random_recovery/*.npz'))+sorted(glob.glob('/root/workspace/wm_robust_vla/data/coverage_recovery/*.npz'))
+files=sorted(glob.glob('/root/workspace/vla-wm/data/random_recovery/*.npz'))+sorted(glob.glob('/root/workspace/vla-wm/data/coverage_recovery/*.npz'))
 q=[]; names=[]
 for f in files:
     try: z=np.load(f,allow_pickle=True); _=z['images']

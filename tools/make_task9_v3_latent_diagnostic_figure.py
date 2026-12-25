@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 d = json.loads((ROOT / "results/task9_value_v3/latent_action_diagnostic.json").read_text())
 out = ROOT / "docs/创新点/fig_task9_value_v3_latent_action_diagnosis.png"
 Ls = [10, 16, 24, 32]

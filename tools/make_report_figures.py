@@ -3,9 +3,9 @@ import numpy as np, matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from pathlib import Path
-out=Path('/root/workspace/wm_robust_vla/results/figures'); out.mkdir(exist_ok=True)
+out=Path('/root/workspace/vla-wm/results/figures'); out.mkdir(exist_ok=True)
 plt.rcParams.update({'font.size':11,'axes.spines.top':False,'axes.spines.right':False,'figure.dpi':160})
-base='/root/workspace/wm_robust_vla/results/eval_plus_goal37'
+base='/root/workspace/vla-wm/results/eval_plus_goal37'
 # 1 main
 fig,axs=plt.subplots(1,2,figsize=(9,3.4))
 for ax,title,labels,vals,tot in [
@@ -40,7 +40,7 @@ for b,v in zip(bars,vals): ax.text(b.get_x()+b.get_width()/2,v+(0.005 if v>=0 el
 ax.set_ylim(-0.48,0.05)
 fig.tight_layout(); fig.savefig(out/'fig3_visual_wm.png'); plt.close(fig)
 # 4 training loss
-s=open('/root/workspace/wm_robust_vla/logs/train_random_all.log').read()
+s=open('/root/workspace/vla-wm/logs/train_random_all.log').read()
 d={}
 for a,b in re.findall(r'Step (\d+), Loss: ([0-9.]+)',s): d[int(a)]=float(b)
 steps=sorted(d); loss=np.array([d[i] for i in steps]);

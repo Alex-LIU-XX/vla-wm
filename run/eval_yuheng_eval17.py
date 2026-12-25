@@ -7,11 +7,11 @@ from yuheng import Yuheng
 D=Path('/mnt/data/wm_robust_vla_data/jepa_ac'); M=np.load(D/'meta_arrays.npz'); ep=M['episode']; ext=np.load(D/'frames_ext_256.npy',mmap_mode='r'); wr=np.load(D/'frames_wrist_256.npy',mmap_mode='r')
 demo=np.where(ep==383)[0]; key_idx=[0,3,6,9,12,15]; rprog=[k/5 for k in range(6)]
 rext=[Image.fromarray(np.asarray(ext[demo[k]])) for k in key_idx]; rwr=[Image.fromarray(np.asarray(wr[demo[k]])) for k in key_idx]
-rows=[json.loads(l) for l in open('/root/workspace/wm_robust_vla/results/eval_plus_goal37/base_ar20k_finalobs/libero_goal/episodes.jsonl')]
+rows=[json.loads(l) for l in open('/root/workspace/vla-wm/results/eval_plus_goal37/base_ar20k_finalobs/libero_goal/episodes.jsonl')]
 model=Yuheng('4b',weights_dir='/mnt/data/wm_robust_vla_weights/yuheng/Yuheng-4B',device='cuda:0')
 qext=[];qwr=[];names=[];succ=[]
 for r in rows:
- tid=r['task_id']; z=np.load(f'/root/workspace/wm_robust_vla/results/eval_plus_goal37/base_ar20k_finalobs/final_obs/{tid}.npz')
+ tid=r['task_id']; z=np.load(f'/root/workspace/vla-wm/results/eval_plus_goal37/base_ar20k_finalobs/final_obs/{tid}.npz')
  qext.append(Image.fromarray(z['ext'])); qwr.append(Image.fromarray(z['wrist'])); names.append(tid); succ.append(bool(z['success']))
 se=model.predict_progress('turn on the stove',rext,rprog,qext,batch_size=4)
 sw=model.predict_progress('turn on the stove',rwr,rprog,qwr,batch_size=4)

@@ -14,8 +14,8 @@ import numpy as np
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--json", default=str(Path("/root/workspace/wm_robust_vla/results/task9_value_v2_viewer/action_perturbation.json")))
-    ap.add_argument("--out-dir", default=str(Path("/root/workspace/wm_robust_vla/docs/创新点")))
+    ap.add_argument("--json", default=str(Path("/root/workspace/vla-wm/results/task9_value_v2_viewer/action_perturbation.json")))
+    ap.add_argument("--out-dir", default=str(Path("/root/workspace/vla-wm/docs/创新点")))
     args = ap.parse_args()
     d = json.loads(Path(args.json).read_text())["per_l"]
     out = Path(args.out_dir); out.mkdir(parents=True, exist_ok=True)

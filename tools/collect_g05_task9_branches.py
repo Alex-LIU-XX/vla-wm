@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 G05 = Path("/root/workspace/GalaxeaVLA_dlc")
 sys.path.insert(0, str(G05))
 sys.path.insert(0, str(G05 / "src"))

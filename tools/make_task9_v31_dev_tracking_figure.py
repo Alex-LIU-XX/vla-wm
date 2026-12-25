@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 D = Path("/mnt/data/wm_robust_vla_weights/task9_vjepa_value_v31")
-OUT = Path("/root/workspace/wm_robust_vla/docs/创新点")
+OUT = Path("/root/workspace/vla-wm/docs/创新点")
 RUNS = [
     ("task9_vjepa_value_v31_cf_dev_seed0", "C2 dev-weight"),
     ("task9_vjepa_value_v31_cf_adapter_seed0", "C3 scalar adapter"),

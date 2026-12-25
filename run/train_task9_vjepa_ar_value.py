@@ -22,7 +22,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 sys.path.insert(0, str(ROOT / "src/vjepa2_code"))
 from src.hub.backbones import vjepa2_ac_vit_giant, _clean_backbone_key  # noqa: E402
 from src.models.ac_value_predictor import ACValuePredictor, state_delta  # noqa: E402

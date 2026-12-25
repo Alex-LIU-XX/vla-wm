@@ -13,7 +13,7 @@ import numpy as np
 import torch
 from scipy.stats import spearmanr
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 sys.path.insert(0, str(ROOT / "src/vjepa2_code"))
 from src.hub.backbones import vjepa2_ac_vit_giant  # noqa: E402
 from src.models.ac_value_predictor_v31 import ACValuePredictorV31  # noqa: E402

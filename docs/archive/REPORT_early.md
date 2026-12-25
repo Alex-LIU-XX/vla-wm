@@ -64,15 +64,15 @@
 ## 6. 代码与文件
 
 代码（workspace）:
-- `/root/workspace/wm_robust_vla/run/train_wm_state7_fast.py`：状态 WM 训练。
-- `/root/workspace/wm_robust_vla/run/wm_recover_test.py`：WM MPC 控制器（恢复 + 跟踪）。
-- `/root/workspace/wm_robust_vla/run/gen_random_recovery.py`：随机扰动恢复数据生成。
-- `/root/workspace/wm_robust_vla/tools/write_random_single.py`：写单集 LeRobot 数据集。
+- `/root/workspace/vla-wm/run/train_wm_state7_fast.py`：状态 WM 训练。
+- `/root/workspace/vla-wm/run/wm_recover_test.py`：WM MPC 控制器（恢复 + 跟踪）。
+- `/root/workspace/vla-wm/run/gen_random_recovery.py`：随机扰动恢复数据生成。
+- `/root/workspace/vla-wm/tools/write_random_single.py`：写单集 LeRobot 数据集。
 - `/root/workspace/GalaxeaVLA/configs/data/one_demo_random.yaml`：训练数据配置。
-- `/root/workspace/wm_robust_vla/scripts/run_eval.sh`：LIBERO-Plus 评测。
-- `/root/workspace/wm_robust_vla/results/eval_plus_goal37/random_all_eval17/`、`random_all_eval37/`：主模型评测结果。
-- `/root/workspace/wm_robust_vla/results/eval_plus_goal37/onedemo_500_eval17/`、`base_ar20k/`：对照结果。
-- `/root/workspace/wm_robust_vla/results/results_summary.json`：结果汇总。
+- `/root/workspace/vla-wm/scripts/run_eval.sh`：LIBERO-Plus 评测。
+- `/root/workspace/vla-wm/results/eval_plus_goal37/random_all_eval17/`、`random_all_eval37/`：主模型评测结果。
+- `/root/workspace/vla-wm/results/eval_plus_goal37/onedemo_500_eval17/`、`base_ar20k/`：对照结果。
+- `/root/workspace/vla-wm/results/results_summary.json`：结果汇总。
 
 权重（已移到 `/mnt/data`）:
 - 主模型：`/mnt/data/wm_robust_vla_weights/onedemo_random_all_500/step_500.pt`

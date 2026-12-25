@@ -11,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-OUT = Path("/root/workspace/wm_robust_vla/docs/创新点")
+OUT = Path("/root/workspace/vla-wm/docs/创新点")
 
 
 def main():

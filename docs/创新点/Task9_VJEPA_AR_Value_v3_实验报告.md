@@ -147,7 +147,7 @@ v3 的未来 latent 对动作区分度问题、mean/dev 分解、state probe 和
 ## 8. 复现与资产
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 source /root/workspace/GalaxeaVLA/.env
 
 # training

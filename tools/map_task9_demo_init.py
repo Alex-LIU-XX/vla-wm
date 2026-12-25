@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 sys.path.insert(0, "/root/workspace/LIBERO-plus")
 sys.path.insert(0, "/root/workspace/GalaxeaVLA/experiments/libero")
 from libero.libero.envs import OffScreenRenderEnv  # noqa: E402

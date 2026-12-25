@@ -97,7 +97,7 @@ B 的 demo/动作对照没有超过 A（步数少一半、且随机数据分走�
 ## 7. 复现
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 source /root/workspace/GalaxeaVLA/.env
 /root/workspace/GalaxeaVLA/.venv/bin/python run/train_task9_vjepa_value_v31.py \
   --steps 1250 --batch 4 --eval-every 250 --val-per-l 8 \

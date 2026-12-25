@@ -113,7 +113,7 @@ A 把 token-deviation 的动作效应从 3.4% 提升到 7.7%，方向正确但�
 ## 8. 复现
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 source /root/workspace/GalaxeaVLA/.env
 
 # 训练

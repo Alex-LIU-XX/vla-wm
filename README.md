@@ -1,4 +1,4 @@
-# wm_robust_vla
+# vla-wm
 
 一条 demo → 扰动下鲁棒 VLA：用世界模型生成恢复数据，再微调 G0.5 VLA。当前主线是 **AR G0.5**；FM 作为对照。仓库同时保留了从状态 WM 到 V-JEPA 2-AC 潜空间 WM、以及 Yuheng 进度奖励的诊断实验。
 
@@ -47,6 +47,20 @@
 - Task 9 v2 验证集 viewer（HTML + 视频，445 帧逐帧 p0..p6，可切换 L=1/8/10/16/24/32；含 progress + state 两个坐标轴、动作扰动测试与 latent 差距曲线/16×16 token 热图）：[`results/task9_value_v2_viewer/index.html`](results/task9_value_v2_viewer/index.html)（`bash scripts/serve_task9_v2_viewer.sh 8766` 后访问 `http://127.0.0.1:8766/`；L=1 是逐帧诊断、L=8 是短块诊断，均在训练外；训练用 L=10..32）
 - Task 9 v3 纯 latent 验证集 viewer（HTML + 视频，445 帧逐帧 p0..p6；process 只读 latent；含 latent probe state 读出、动作扰动、latent gap 曲线与 16×16 token 热图）：[`results/task9_value_v3_viewer/index.html`](results/task9_value_v3_viewer/index.html)（`bash scripts/serve_task9_v3_viewer.sh 8766` 后访问 `http://127.0.0.1:8766/`）
 
+## 复现
+
+完整步骤、外部代码库版本、必需数据/权重、最短命令和验收标准见 [`docs/reproduction.md`](docs/reproduction.md)。
+
+最短路径概览：
+
+1. 准备代码库：本仓库 + **GalaxeaVLA**（G0.5 policy/training/eval）+ **GalaxeaVLA_dlc**（部分 G0.5 rollout/MPC 入口）+ **LIBERO-plus / base LIBERO** + **Yuheng**；**V-JEPA 2-AC 已 vendored 在 `src/vjepa2_code/`**，不需要单独 clone。
+2. 准备环境：`GalaxeaVLA/.venv`、`LIBERO-plus/.venv`、`/mnt/data/yuheng_deps`；具体版本见复现指南。
+3. 准备资产：V-JEPA 2-AC checkpoint、Yuheng-4B、G0.5 AR 20k、task9 20Hz / task9_v31 数据；资产路径与大小见指南中的表格。
+4. 训练/评测：`run/train_task9_vjepa_value_v31.py` → `tools/evaluate_task9_vjepa_value_v31.py` → 启动 G0.5 policy server → `run/run_g05_task9_mpc.py`。
+5. 可选：task9→task0 few-shot、dashboard 重建；命令见指南。
+
+> 项目名已改为 `vla-wm`，但外部数据/权重目录仍保留历史名 `/mnt/data/wm_robust_vla_data`、`/mnt/data/wm_robust_vla_weights`、`/mnt/data/wm_robust_vla_runs`；代码继续使用这些路径，迁移时可以保留或软链。
+
 ## 代码文档与迁移
 
 - 代码库导览（建议先读）：[`docs/codebase-overview.md`](docs/codebase-overview.md)
@@ -68,6 +82,7 @@
 | **数据 / 权重 / 训练 run** | `/mnt/data/wm_robust_vla_data`、`/mnt/data/wm_robust_vla_weights`、`/mnt/data/wm_robust_vla_runs` | 否 | V-JEPA 特征/数据、世界模型与 G0.5 权重、AR/FM 训练 run。 | 单独挂载或拷贝；代码中的 `/mnt/data` 路径需要批量替换。 |
 | **评测挂载资产** | `/mnt/data/GraspVLA-playground/smoke/...` | 否 | `scripts/run_eval.sh` 里的 `ART`、`eval_env.sh`、`eval_libero_plus_parallel.py`。 | 这是当前机器的特定路径；迁移时换成新的 eval 资产目录。 |
 | **官方 V-JEPA 2-AC checkpoint** | `/mnt/data/wm_robust_vla_weights/vjepa2_ac/vjepa2-ac-vitg.pt` | 否 | 官方 2-AC ViT-g（约 11.76 GB），用于 encoder 特征提取与 predictor 初始化。 | 从 Meta 官方链接下载并更新路径。 |
+| **G0.5 AR 20k base checkpoint** | `/mnt/data/GraspVLA-playground/smoke/GalaxeaVLA__dlc_ar_8xh200/libero_g05_ar_20k_dlc_8xh200_bs32/libero_g05_ar_20k_bs32_20261221/last.pt` | 否 | 约 11 GB；启动 `serve_policy_batched.py` 做 G0.5 rollout/MPC。 | 可换任意 G0.5 checkpoint；改 `G05_CKPT`/server 参数。 |
 
 **硬编码路径**：迁移前先在仓库根执行：
 
@@ -88,7 +103,7 @@ grep -rn '/mnt/data' --include='*.py' --include='*.sh' .
 ## 目录
 
 ```text
-wm_robust_vla/
+vla-wm/
 ├── README.md             本文件：导航与运行说明
 ├── run/                  训练 / 评测 / 数据生成入口
 ├── tools/                分析、绘图、数据转换、报告生成
@@ -142,7 +157,7 @@ wm_robust_vla/
 
 - 当前主环境：Python `3.10.16`，PyTorch `2.7.1+cu128`（RTX 4090，CUDA 12.8）。
 - VLA 训练 / G0.5 服务：`/root/workspace/GalaxeaVLA/.venv`，先 `source /root/workspace/GalaxeaVLA/.env`（torchcodec / NPP 库）。
-- LIBERO / robosuite 侧（`run/wm_recover_test.py`、`run/gen_*recovery.py`、LIBERO-Plus 评测客户端）：`/root/workspace/LIBERO-plus/.venv`；运行时设置 `LIBERO_CONFIG_PATH=/root/workspace/wm_robust_vla/configs/libero_plus_config`。
+- LIBERO / robosuite 侧（`run/wm_recover_test.py`、`run/gen_*recovery.py`、LIBERO-Plus 评测客户端）：`/root/workspace/LIBERO-plus/.venv`；运行时设置 `LIBERO_CONFIG_PATH=/root/workspace/vla-wm/configs/libero_plus_config`。
 - V-JEPA 2-AC / Yuheng：现有 Galaxea 虚拟环境加 `/mnt/data/yuheng_deps`；Yuheng-4B 使用兼容补丁。
 - 报告生成：`/root/workspace/GalaxeaVLA/.venv`（`markdown` + `weasyprint`）。
 
@@ -151,9 +166,9 @@ wm_robust_vla/
 ```bash
 bash scripts/run_eval.sh \
   <checkpoint.pt> \
-  /root/workspace/wm_robust_vla/results/eval_plus_goal37/<out_dir> \
+  /root/workspace/vla-wm/results/eval_plus_goal37/<out_dir> \
   <port> <label> \
-  /root/workspace/wm_robust_vla/configs/eval_sets/selection_eval17.json
+  /root/workspace/vla-wm/configs/eval_sets/selection_eval17.json
 ```
 
 默认任务集是 `configs/eval_sets/selection.json`（37 个机器人初态扰动任务）。训练 run、权重与大数据集存放在 `/mnt/data`：
@@ -169,7 +184,7 @@ bash scripts/run_eval.sh \
 ## 报告生成
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 PY=/root/workspace/GalaxeaVLA/.venv/bin/python
 WP=/root/workspace/GalaxeaVLA/.venv/bin/weasyprint
 $PY tools/build_report.py            # docs/FINAL_REPORT.md -> 临时 HTML

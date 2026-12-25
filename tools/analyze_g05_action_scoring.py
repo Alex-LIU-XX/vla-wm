@@ -12,7 +12,7 @@ import numpy as np
 from matplotlib import font_manager
 from scipy.stats import spearmanr
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 BASE = ROOT / "results/g05_task9_action_scoring"
 OUT = ROOT / "docs/创新点/fig_task9_g05_action_scoring.png"
 for fam in ["Alibaba PuHuiTi", "Droid Sans Fallback", "Noto Sans CJK SC", "WenQuanYi Zen Hei"]:

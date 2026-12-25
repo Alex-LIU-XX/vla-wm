@@ -141,7 +141,7 @@ v3.2 从 C2 微调，虽然训练/推理输入是 raw，但权重带有 state-de
 ### 复现命令
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 python tools/build_task9_v31_raw_actions.py
 source /root/workspace/GalaxeaVLA/.env
 PY=/root/workspace/GalaxeaVLA/.venv/bin/python

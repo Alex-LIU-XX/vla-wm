@@ -16,7 +16,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--eval", default="/mnt/data/wm_robust_vla_weights/task9_vjepa_value_v3/eval_seed0_best_all.json")
     ap.add_argument("--action", default="/mnt/data/wm_robust_vla_weights/task9_vjepa_value_v3/action_control_seed0_best.json")
-    ap.add_argument("--out-dir", default="/root/workspace/wm_robust_vla/docs/创新点")
+    ap.add_argument("--out-dir", default="/root/workspace/vla-wm/docs/创新点")
     args = ap.parse_args()
     d = json.loads(Path(args.eval).read_text())
     out = Path(args.out_dir); out.mkdir(parents=True, exist_ok=True)

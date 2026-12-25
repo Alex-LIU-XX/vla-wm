@@ -111,7 +111,7 @@ random   [0.0333, 0.0423, 0.0442]
 ## 7. 复现
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 source /root/workspace/GalaxeaVLA/.env
 
 # C2→C3→C4→C6 修正方向后的重训链（实际执行脚本）

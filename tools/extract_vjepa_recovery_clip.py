@@ -12,7 +12,7 @@ torch.set_num_threads(4)
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/vjepa2_code"))
 from src.hub.backbones import _clean_backbone_key, vjepa2_1_vit_base_384  # noqa: E402
 
-FILES = sorted(glob.glob("/root/workspace/wm_robust_vla/data/random_recovery/*.npz"))
+FILES = sorted(glob.glob("/root/workspace/vla-wm/data/random_recovery/*.npz"))
 FILES = [f for f in FILES if "images" in np.load(f).files]
 print("valid recovery files", len(FILES), flush=True)
 OUT = Path("/mnt/data/wm_robust_vla_data/vjepa2_1_vitb_recovery_clip.npz")

@@ -10,7 +10,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 sys.path.insert(0, str(ROOT / "src/vjepa2_code")); sys.path.insert(0, str(ROOT / "tools"))
 from prepare_task9_v31_data import state7_from_state8, action_delta_arrays  # noqa: E402
 from train_g05_action_adapter import Adapter  # noqa: E402

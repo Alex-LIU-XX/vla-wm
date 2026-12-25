@@ -49,7 +49,7 @@ def plan(m,norm,s, targets, a_init, iters=60, lr=0.08, a_prior=None, prior_w=0.5
     return a.detach().numpy()
 
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument('--task_id',type=int,default=577); ap.add_argument('--wm',default='/mnt/data/wm_robust_vla_weights/wm_state.pt'); ap.add_argument('--demo',default='/root/workspace/wm_robust_vla/data/demo_stove.npz'); ap.add_argument('--steps',type=int,default=140); ap.add_argument('--recover_thresh',type=float,default=0.05); ap.add_argument('--no_env',action='store_true')
+    ap=argparse.ArgumentParser(); ap.add_argument('--task_id',type=int,default=577); ap.add_argument('--wm',default='/mnt/data/wm_robust_vla_weights/wm_state.pt'); ap.add_argument('--demo',default='/root/workspace/vla-wm/data/demo_stove.npz'); ap.add_argument('--steps',type=int,default=140); ap.add_argument('--recover_thresh',type=float,default=0.05); ap.add_argument('--no_env',action='store_true')
     args=ap.parse_args()
     m,norm=load_wm(args.wm)
     d=np.load(args.demo,allow_pickle=True); S=d['states7']; A=d['actions']; print('demo',S.shape,A.shape)

@@ -1,7 +1,7 @@
 """Goal ranking in PCA subspaces of mean-pooled 2-AC features (feature PCA vs dynamic PCA)."""
 import json, sys, numpy as np, torch, torch.nn.functional as F
 from pathlib import Path
-ROOT=Path('/root/workspace/wm_robust_vla'); sys.path.insert(0,str(ROOT/'src/vjepa2_code'))
+ROOT=Path('/root/workspace/vla-wm'); sys.path.insert(0,str(ROOT/'src/vjepa2_code'))
 from src.hub.backbones import _clean_backbone_key,vjepa2_ac_vit_giant
 import src.models.utils.modules as _vj_mod
 _orig=_vj_mod.rotate_queries_or_keys; _vj_mod.rotate_queries_or_keys=lambda x,pos:_orig(x,pos.to(x.dtype))

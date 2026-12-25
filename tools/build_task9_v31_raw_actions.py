@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 DATA = Path("/mnt/data/wm_robust_vla_data/jepa_ac/task9_20hz")
 DATA31 = Path("/mnt/data/wm_robust_vla_data/jepa_ac/task9_v31")
 DEMO = ROOT / "data/task9_demo_actions.npz"

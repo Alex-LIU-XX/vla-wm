@@ -89,7 +89,7 @@ C 的 branch full/mean 匹配几乎到了上限（L≥26 时 full match≈1.0）
 ## 7. 复现
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 source /root/workspace/GalaxeaVLA/.env
 /root/workspace/GalaxeaVLA/.venv/bin/python run/train_task9_vjepa_value_v31.py \
   --steps 2500 --batch 4 --eval-every 250 --val-per-l 8 \

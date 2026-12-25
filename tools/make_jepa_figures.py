@@ -5,7 +5,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
-D=Path('/mnt/data/wm_robust_vla_data/jepa_ac'); OUT=Path('/root/workspace/wm_robust_vla/results/figures'); OUT.mkdir(exist_ok=True)
+D=Path('/mnt/data/wm_robust_vla_data/jepa_ac'); OUT=Path('/root/workspace/vla-wm/results/figures'); OUT.mkdir(exist_ok=True)
 plt.rcParams.update({'font.size':10,'axes.spines.top':False,'axes.spines.right':False,'figure.dpi':180})
 zero=json.load(open(D/'eval_zeroshot_rank.json')); one=json.load(open(D/'eval_onedemo_euler_rank.json')); allt=json.load(open(D/'eval_alltarget_euler_rank.json'))
 # fig 1

@@ -27,7 +27,7 @@ from PIL import Image
 sys.path.insert(0, "/mnt/data/yuheng_deps")
 sys.path.insert(0, "/root/workspace/Yuheng")
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 DATA = Path("/mnt/data/wm_robust_vla_data/jepa_ac")
 DATASET = Path("/root/workspace/GalaxeaVLA/data/libero/libero_goal_no_noops_lerobot")
 VIDEO_W = 512

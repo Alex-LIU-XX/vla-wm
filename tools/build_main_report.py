@@ -1,7 +1,7 @@
 import base64, re
 from pathlib import Path
 import markdown
-root=Path('/root/workspace/wm_robust_vla')
+root=Path('/root/workspace/vla-wm')
 md=(root/'docs'/'REPORT_MAIN.md').read_text()
 md=re.sub(r'!\[[^\]]*\]\(([^)]+)\)', lambda m: f'\n\n[[IMG:{m.group(1)}]]\n\n', md)
 html=markdown.markdown(md, extensions=['tables','fenced_code','sane_lists'])

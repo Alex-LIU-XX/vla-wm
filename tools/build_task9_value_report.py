@@ -53,7 +53,7 @@ body { margin: 0; padding: 0; font-size: 11pt; line-height: 1.75; }
 """
 cover_body = cover_body.replace("<h1>", '<div class="kicker">实验报告 · v1.0</div><h1>', 1)
 cover_body = cover_body.replace("</h1>", "</h1><hr>", 1)
-cover_body += '<div class="foot">LIBERO-Goal task 9 · 20 Hz · 2026-12-23 · wm_robust_vla</div>'
+cover_body += '<div class="foot">LIBERO-Goal task 9 · 20 Hz · 2026-12-23 · vla-wm</div>'
 cover_html = (
     '<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">'
     f'<style>{cover_css}</style></head><body><div class="cover">{cover_body}</div></body></html>'
@@ -164,7 +164,7 @@ for p in (cover_pdf, toc_pdf, body_pdf):
 writer.add_metadata({
     "/Title": "Task 9：视觉–本体联合 latent 的 VJEPA-AR 价值模型",
     "/Subject": "LIBERO-Goal task 9 结构化 latent 的 1/2/3 步转移与价值预测",
-    "/Author": "wm_robust_vla",
+    "/Author": "vla-wm",
     "/Keywords": "V-JEPA 2-AC; LIBERO-Goal; latent world model; value; reward; action chunk",
 })
 offset = 1 + toc_pages

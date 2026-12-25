@@ -87,7 +87,7 @@ viewer 最下方新增了两个层次的 latent 差距可视化，都按 `当前
 ## 复现
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 source /root/workspace/GalaxeaVLA/.env
 
 # 全 L=1..32 的 correct/opposite/random 汇总

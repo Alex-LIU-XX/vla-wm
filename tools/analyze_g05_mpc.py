@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib import font_manager
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 BASE = ROOT / "results/g05_task9_action_scoring"
 DIRS = {
     "baseline": BASE / "mpc_vs_baseline",

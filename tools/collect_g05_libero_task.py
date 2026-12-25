@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 os.environ["LIBERO_CONFIG_PATH"] = str(ROOT / "configs/libero_base_config")
 BASE_LIBERO = "/mnt/shared/asset/libero/LIBERO"
 if BASE_LIBERO in sys.path:

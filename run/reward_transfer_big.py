@@ -16,7 +16,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 sys.path.insert(0, str(ROOT / "run"))
 from reward_transfer_chunk import (  # noqa: E402
     DATA, WEIGHTS, OUT, DEV, Head, load_predictor, build_macro, make_success,

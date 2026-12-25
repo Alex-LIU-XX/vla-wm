@@ -99,7 +99,7 @@ LIBERO 原始 task 9 有 50 个 79 维初始状态。demo 从 10 步 open-grippe
 ## 4. 数据文件与复现
 
 ```bash
-cd /root/workspace/wm_robust_vla
+cd /root/workspace/vla-wm
 
 # 1) demo 初始状态匹配（LIBERO venv）
 LIBERO_CONFIG_PATH=$PWD/configs/libero_plus_config \

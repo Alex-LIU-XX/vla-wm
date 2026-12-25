@@ -3,8 +3,8 @@ torch.set_num_threads(1)
 sys.path.insert(0,'/root/workspace/LIBERO-plus')
 from libero.libero import benchmark, get_libero_path
 from libero.libero.envs import OffScreenRenderEnv
-d=np.load('/root/workspace/wm_robust_vla/data/demo_stove.npz'); A=d['actions']
-ids=json.load(open('/root/workspace/wm_robust_vla/configs/eval_sets/selection.json'))['libero_goal']
+d=np.load('/root/workspace/vla-wm/data/demo_stove.npz'); A=d['actions']
+ids=json.load(open('/root/workspace/vla-wm/configs/eval_sets/selection.json'))['libero_goal']
 b=benchmark.get_benchmark_dict()['libero_goal']()
 res={}
 for tid in ids:
@@ -18,4 +18,4 @@ for tid in ids:
         if succ: break
     res[tid]=bool(succ); env.close(); print(tid,succ,flush=True)
 print('success',sum(res.values()),'/',len(res))
-json.dump({str(k):v for k,v in res.items()},open('/root/workspace/wm_robust_vla/results/openloop_all.json','w'))
+json.dump({str(k):v for k,v in res.items()},open('/root/workspace/vla-wm/results/openloop_all.json','w'))

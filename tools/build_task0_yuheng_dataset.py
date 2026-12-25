@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path("/root/workspace/wm_robust_vla")
+ROOT = Path("/root/workspace/vla-wm")
 SRC = Path("/mnt/data/wm_robust_vla_data/jepa_ac/task0_fewshot")
 DST = Path("/mnt/data/wm_robust_vla_data/jepa_ac/task0_fewshot_yuheng")
 FILES = ["frames_ext_256.npy", "features_ext_2ac.npy", "state7.npy",
