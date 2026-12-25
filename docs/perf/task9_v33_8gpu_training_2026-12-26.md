@@ -26,7 +26,7 @@ conventions_exempt: null
 - 显存与利用率的平衡：B48 训练峰值 `torch` 分配 96.9 GB、`nvidia-smi` 实测约 105.1 GB，总显存 143.8 GB，仍有约 39 GB 余量；B64 实测 139.5 GB（总 143.8 GB），贴边，放弃。活跃采样 GPU 利用率（非零采样均值）B4/B16/B32/B48/B64 为 33/48/59/74/75%。
 - B48 K=6 阶段探针（10 步，median）：forward 0.764 s、backward 0.813 s、显式 all-reduce 0.037 s、optimizer 0.011 s，总 1.636 s；同配置不开 GC freeze 为 1.680 s。fixed-overhead 被大 batch 摊薄，但 forward/backward 的 CPU/launch 开销仍需 `torch.compile`/CUDA Graphs 才能进一步压低。
 - 评测（`val_per_l=32`、2300 个 branch val triplet）在单 rank 上实测一次 255 s（`final_smoke`），若保持 eval 每 500 步，30k 步会额外花约 4.2 h 在只有 rank 0 使用的评测上；本次长跑改为每 1000 步评测。分布式评测留作后续。
-- 当前长跑采用：8×L20X、DDP、每卡 batch 48（全局 384）、branch batch 12（全局 96）、30k 步、warmup 500、LR 5e-6/5e-5（未按全局 batch 放大——保守选择）、eval 每 1000 步、save 每 2500 步、GC freeze。作业 `dlc1qtohzfu528ea` 于 2026-12-26 00:18 CST 提交。
+- 当前长跑采用：8×L20X、DDP、每卡 batch 48（全局 384）、branch batch 12（全局 96）、30k 步、warmup 500、LR 5e-6/5e-5（未按全局 batch 放大——保守选择）、eval 每 1000 步、save 每 2500 步、GC freeze。作业 `dlc1qtohzfu528ea` 于 2026-12-26 00:18 CST 提交；step 0 评估 mean_core=0.6794、branch match_full=0.6896；前 23 步平均 0.977 s/步。
 
 ## 2. 元信息
 
@@ -119,6 +119,12 @@ branch 扫描的步时噪声 ±23–28%，且 batch 8/12/16 的差异在噪声�
 - 只用 rank 0 评测，其余 rank 在 NCCL barrier 等待（GPU 看起来忙但不在做有效工作）。
 - 按每 500 步评测，30k 步有 60 次，约 4.2 h；改为每 1000 步约 2.1 h。该决定会改变计划中的 eval 频率，但保留 `val_per_l=32` 与完整 branch 验证。
 
+### 5.5 正式长跑开头（进行中）
+
+- 作业 `dlc1qtohzfu528ea`：step 0 评估 `mean_core=0.6794`、`mean_total=0.7625`、branch `match_full=0.6896`（与 `final_smoke` 的 0.6899 一致）。
+- 前 23 步（混合源）平均 0.977 s/步，首步冷启 3.55 s；峰值 `torch` 分配 85.6 GB（尚未到 demo K=6 的 97 GB）。按此初速 30k 步约 8.2 h 训练 + 约 2.1 h 评测 + 启动，预计总墙钟约 10–11 h。
+- 训练每 50 步打印一行；eval 在 step 1000 首次写出 `VAL step 1000`（step 0 已写）。若出现 NaN/OOM，按 §10 的回退条件处理。
+
 ## 6. 结论
 
 | 目标 | 结论 | 依据 |
@@ -131,7 +137,7 @@ branch 扫描的步时噪声 ±23–28%，且 batch 8/12/16 的差异在噪声�
 
 ## 7. 问题、风险与未覆盖项
 
-- 已知问题：短程扫描使用固定 demo K=6 最坏情形；混合源（demo K=0..6 / branch 1 / random 1..3）的长期平均步时需等待正式训练日志确认。
+- 已知问题：短程扫描使用固定 demo K=6 最坏情形；正式混合源前 23 步平均 0.977 s/步，长期均值仍需等待完整训练日志。
 - 已知问题：B64 距离 OOM 只有约 4 GB，不能用于长跑；B48 在 eval 期间与数据尖刺下仍需观察显存。
 - 已知问题：每卡 B48 使全局 batch 变成原来的 24 倍（相对计划的全局 16），但 LR 5e-6/5e-5 未按 batch 放大；这是为避免无验证的优化语义变化而做的保守选择。若前 1–2k 步 loss 的下降速度不足，应在后续 run 中系统比较 LR scaling，而不是在长跑中途改 LR。
 - 已知问题：eval 只在 rank 0 上跑；其余 7 卡等待；`eval_every=1000` 是性能/观测量折中，不是分布式评测。
