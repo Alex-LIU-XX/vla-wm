@@ -1,0 +1,5 @@
+benchmark_root: /mnt/shared/asset/libero/LIBERO/libero/libero
+bddl_files: /mnt/shared/asset/libero/LIBERO/libero/libero/bddl_files
+init_states: /mnt/shared/asset/libero/LIBERO/libero/libero/init_files
+datasets: /mnt/shared/asset/libero/LIBERO/libero/datasets
+assets: /mnt/shared/asset/libero/LIBERO/libero/libero/assets

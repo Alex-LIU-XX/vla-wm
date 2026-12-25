@@ -1,0 +1,7 @@
+{
+  "benchmark_root": "/root/workspace/LIBERO-plus/libero/libero",
+  "bddl_files": "/root/workspace/LIBERO-plus/libero/libero/bddl_files",
+  "init_states": "/root/workspace/LIBERO-plus/libero/libero/init_files",
+  "datasets": "/root/workspace/LIBERO-plus/libero/datasets",
+  "assets": "/root/workspace/LIBERO-plus/libero/libero/assets"
+}
