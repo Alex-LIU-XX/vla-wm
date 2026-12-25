@@ -58,6 +58,7 @@
 3. 准备资产：V-JEPA 2-AC checkpoint、Yuheng-4B、G0.5 AR 20k、task9 20Hz / task9_v31 数据；资产路径与大小见指南中的表格。
 4. 训练/评测：`run/train_task9_vjepa_value_v31.py` → `tools/evaluate_task9_vjepa_value_v31.py` → 启动 G0.5 policy server → `run/run_g05_task9_mpc.py`。
 5. 可选：task9→task0 few-shot、dashboard 重建；命令见指南。
+6. 规模化主线（82,454 帧 / BS16 / 30k 步）：`bash scripts/build_task9_v33_scale_data.sh` → `bash scripts/train_task9_v33_scale.sh`；细节见复现指南 §8。
 
 > 项目名已改为 `vla-wm`，但外部数据/权重目录仍保留历史名 `/mnt/data/wm_robust_vla_data`、`/mnt/data/wm_robust_vla_weights`、`/mnt/data/wm_robust_vla_runs`；代码继续使用这些路径，迁移时可以保留或软链。
 

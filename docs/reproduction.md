@@ -277,3 +277,32 @@ dashboard/viewer 是生成物，不入 git；重建依赖本地 `results/` 数�
 - 2026-12-25 改名后已跑：10 步训练 smoke（成功，约 9.2 s）、`run_g05_task9_mpc.py --help`（成功）、dashboard 重建（成功）。
 - 完整 3000 步训练、完整 G0.5 MPC、task0 few-shot 本轮没有重新跑；表格中的指标来自已有实验记录。
 - 如果只做最小验证，先按 §4.2 跑 10 步 smoke，再按 §4.3/§4.4 做完整训练与评测。
+
+## 8. 规模化数据与训练（最新配置）
+
+最新配置把 task9 数据扩到 82,454 帧：成功 4,454 + 反事实 70,000（1,000 点 × 3 类 × 23 L）+ 随机 8,000（100 eps × 80 步），并用 Yuheng 给 branch/random 生成 dense progress。对应脚本：
+
+```bash
+cd /root/workspace/vla-wm
+bash scripts/build_task9_v33_scale_data.sh
+# 输出：/mnt/data/wm_robust_vla_data/jepa_ac/task9_v33_scale/
+# 约 75.6 GB（feature 59.4 GB + raw 16.2 GB）；采集约 1.5 h，特征/过程分另计
+```
+
+训练配置：
+
+```bash
+bash scripts/train_task9_v33_scale.sh
+# BS16 / 30k 步 / warmup 500 / lr 5e-6,5e-5
+# source demo 0.50 / branch 0.35 / random 0.15
+# 从 task9 raw-scratch best 继续；每 2,500 步保存 step checkpoint
+# 30k 步在 46 GB 4090 上约 16–18 h
+```
+
+数据细节：
+
+- `task9_v33_scale/` 包含 `branch_progress.npy` `[1000,3,23]`、`branch_start_progress.npy` `[1000]`、`random_progress.npy` `[8000]`；trainer 会自动读取并把 value/reward/cum 加到 branch/random 损失。
+- branch train/val 按 episode 切：900 / 100 个点，对应 20,700 / 2,300 个 triplet；random 1000–1079 train / 1080–1099 val。
+- 旧的 `task9_v31/` 仍保留（100 点 / 50 random eps），用于旧结果对照；不要用它跑 82k 新配置。
+- 训练产生的 `*_step{2500,5000,...}.pt` 可用于事后离线 G0.5 排序；G0.5 分支数据在当前 `results/g05_task9_action_scoring/branches/`，不入 git。
+- 本指南的 §4 仍是从零复现最小链路（3000 步 / 旧 14.8 GB 数据）；§8 是当前规模化主线。
