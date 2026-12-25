@@ -44,8 +44,6 @@ TRAIN_EPS = list(range(383, 428))
 VAL_EPS = list(range(428, 433))
 MIN_L, MAX_L = 10, 32
 K_MAX = 6
-RANDOM_TRAIN_EPS = list(range(1000, 1040))
-RANDOM_VAL_EPS = list(range(1040, 1050))
 STATE_SCALE = torch.tensor([0.2, 0.2, 0.2, 0.5, 0.5, 0.5, 0.5, 0.5], device=DEV)
 
 
@@ -113,7 +111,9 @@ def main():
     ap.add_argument("--steps", type=int, default=2500)
     ap.add_argument("--batch", type=int, default=4)
     ap.add_argument("--eval-every", type=int, default=250)
+    ap.add_argument("--save-every", type=int, default=0)
     ap.add_argument("--val-per-l", type=int, default=8)
+    ap.add_argument("--warmup", type=int, default=200)
     ap.add_argument("--lr-base", type=float, default=1e-5)
     ap.add_argument("--lr-new", type=float, default=1e-4)
     ap.add_argument("--seed", type=int, default=0)
@@ -192,12 +192,12 @@ def main():
     # ---------- optional random-arm data ----------
     R = None
     if args.use_random:
-        r_ep = np.load(DATA31 / "random_episode.npy").astype(np.int64)
-        r_state = np.load(DATA31 / "random_state7.npy").astype(np.float32)
+        r_ep = np.load(data31_dir / "random_episode.npy").astype(np.int64)
+        r_state = np.load(data31_dir / "random_state7.npy").astype(np.float32)
         r_action = np.load(
-            DATA31 / "raw/random_actions_sim.npy" if args.raw_action else DATA31 / "random_action_delta.npy"
+            data31_dir / "raw/random_actions_sim.npy" if args.raw_action else data31_dir / "random_action_delta.npy"
         ).astype(np.float32)
-        r_feats = np.load(DATA31 / "random_features_ext_2ac.npy", mmap_mode="r")
+        r_feats = np.load(data31_dir / "random_features_ext_2ac.npy", mmap_mode="r")
         r_lengths, r_offsets, r_valid = {}, {}, {}
         for e in np.unique(r_ep):
             ids = np.where(r_ep == e)[0]
@@ -206,29 +206,48 @@ def main():
             ids = np.where(r_ep == e)[0]
             # the last step has no next state
             r_valid[int(e)] = ids[:-1]
-        r_train = {K: windows_by_k_l(RANDOM_TRAIN_EPS, r_lengths, r_offsets, K) for K in range(1, 4)}
-        r_val = {K: windows_by_k_l(RANDOM_VAL_EPS, r_lengths, r_offsets, K) for K in range(1, 3)}
+        # 100-episode scale-up: 1000..1079 train / 1080..1099 val.
+        # Old 50-episode data keeps 1000..1039 train / 1040..1049 val.
+        r_eps = sorted(int(e) for e in np.unique(r_ep))
+        if 1080 in set(r_eps):
+            r_train_eps = [e for e in r_eps if e < 1080]
+            r_val_eps = [e for e in r_eps if e >= 1080]
+        else:
+            r_train_eps = [e for e in r_eps if e < 1040]
+            r_val_eps = [e for e in r_eps if e >= 1040]
+        r_train = {K: windows_by_k_l(r_train_eps, r_lengths, r_offsets, K) for K in range(1, 4)}
+        r_val = {K: windows_by_k_l(r_val_eps, r_lengths, r_offsets, K) for K in range(1, 3)}
+        r_prog = None
+        if (data31_dir / "random_progress.npy").exists():
+            r_prog = np.load(data31_dir / "random_progress.npy").astype(np.float32)
+        print("random train/val eps", len(r_train_eps), len(r_val_eps),
+              "progress", bool(r_prog is not None), flush=True)
         R = {
             "ep": r_ep, "state": r_state, "action": r_action, "feats": r_feats,
             "action_norm": (r_action - action_mean) / action_std,
-            "train": r_train, "val": r_val,
+            "train": r_train, "val": r_val, "progress": r_prog,
         }
 
     # ---------- optional counterfactual branch data ----------
     Bdata = None
     if args.use_branch:
-        b_ep = np.load(DATA31 / "branch_episode.npy").astype(np.int64)
-        b_pt = np.load(DATA31 / "branch_point.npy").astype(np.int64)
-        b_valid = np.load(DATA31 / "branch_valid.npy")
-        b_L = np.load(DATA31 / "branch_L.npy").astype(np.int64)
-        b_start_idx = np.load(DATA31 / "branch_start_feat_idx.npy").astype(np.int64)
-        b_target_idx = np.load(DATA31 / "branch_target_feat_idx.npy").astype(np.int64)
-        b_start_state = np.load(DATA31 / "branch_start_state7.npy").astype(np.float32)
-        b_target_state = np.load(DATA31 / "branch_target_state7.npy").astype(np.float32)
+        b_ep = np.load(data31_dir / "branch_episode.npy").astype(np.int64)
+        b_pt = np.load(data31_dir / "branch_point.npy").astype(np.int64)
+        b_valid = np.load(data31_dir / "branch_valid.npy")
+        b_L = np.load(data31_dir / "branch_L.npy").astype(np.int64)
+        b_start_idx = np.load(data31_dir / "branch_start_feat_idx.npy").astype(np.int64)
+        b_target_idx = np.load(data31_dir / "branch_target_feat_idx.npy").astype(np.int64)
+        b_start_state = np.load(data31_dir / "branch_start_state7.npy").astype(np.float32)
+        b_target_state = np.load(data31_dir / "branch_target_state7.npy").astype(np.float32)
         b_action = np.load(
-            DATA31 / "raw/branch_actions_sim.npy" if args.raw_action else DATA31 / "branch_action_delta.npy"
+            data31_dir / "raw/branch_actions_sim.npy" if args.raw_action else data31_dir / "branch_action_delta.npy"
         ).astype(np.float32)
-        b_feats = np.load(DATA31 / "branch_features_ext_2ac.npy", mmap_mode="r")
+        b_feats = np.load(data31_dir / "branch_features_ext_2ac.npy", mmap_mode="r")
+        b_prog = None
+        b_start_prog = None
+        if (data31_dir / "branch_progress.npy").exists() and (data31_dir / "branch_start_progress.npy").exists():
+            b_prog = np.load(data31_dir / "branch_progress.npy").astype(np.float32)
+            b_start_prog = np.load(data31_dir / "branch_start_progress.npy").astype(np.float32)
         nb = len(b_ep)
         rows = []
         for bi in range(nb):
@@ -249,6 +268,8 @@ def main():
                 "target_state": b_target_state[bi, :, li],        # [N,3,7]
                 "valid": b_valid[bi, :, li],                      # [N,3]
                 "L": b_L[li],
+                "L_index": li,
+                "branch_index": bi,
                 "ep": b_ep[bi],
                 "point": b_pt[bi],
             }
@@ -258,8 +279,10 @@ def main():
                 L = int(b_L[lj])
                 acts[n_, :, :L] = b_action[bp, :, :L]
             split[tag]["actions"] = acts
-        Bdata = {"feats": b_feats, "split": split, "n": len(rows)}
-        print("branch train/val triplets", {k: len(v["ep"]) for k, v in split.items()}, flush=True)
+        Bdata = {"feats": b_feats, "split": split, "n": len(rows),
+                 "progress": b_prog, "start_progress": b_start_prog}
+        print("branch train/val triplets", {k: len(v["ep"]) for k, v in split.items()},
+              "progress", bool(b_prog is not None), flush=True)
 
     # ---------- model ----------
     encoder, base = vjepa2_ac_vit_giant(pretrained=False)
@@ -303,7 +326,7 @@ def main():
         weight_decay=0.01, betas=(0.9, 0.95),
     )
     total = args.steps
-    warm = min(200, max(1, total // 20))
+    warm = min(args.warmup, max(1, total))
 
     def lr_factor(step):
         if step < warm:
@@ -458,6 +481,13 @@ def main():
             z0 = model.encode(v0, s0)
         z = z0.detach()
         l_state_cur = state_loss(model.read_state(z).float(), state_repr(s0))
+        r_prog = R.get("progress")
+        p0_t = p0_pred = p_prev = p_prev_t = None
+        if r_prog is not None:
+            p0_t = torch.from_numpy(r_prog[starts]).to(DEV).float()
+            p0_pred = model.process(z0).view(-1)
+            p_prev = p0_pred
+            p_prev_t = p0_t
         raw_blocks, norm_blocks = [], []
         for k in range(1, K + 1):
             raw = torch.zeros(B, 32, 7, dtype=torch.float32); nm = torch.zeros(B, 32, 7, dtype=torch.float32)
@@ -466,7 +496,8 @@ def main():
                 nm[i, :L] = torch.from_numpy(np.asarray(R["action_norm"][st + (k - 1) * L: st + k * L])).float()
             raw_blocks.append(raw.to(DEV)); norm_blocks.append(nm.to(DEV))
         lengths = torch.from_numpy(Ls).to(DEV).long()
-        sums = {k: torch.zeros((), device=DEV) for k in ["lat", "full", "mean", "dev", "state"]}
+        sums = {k: torch.zeros((), device=DEV) for k in
+                ["lat", "full", "mean", "dev", "state", "value", "reward", "cum"]}
         z1 = None; zt1 = None
         with torch.autocast("cuda", dtype=torch.bfloat16):
             for k in range(1, K + 1):
@@ -484,6 +515,14 @@ def main():
                 sums["mean"] = sums["mean"] + F.l1_loss(zm, ztm)
                 sums["dev"] = sums["dev"] + F.l1_loss(zd, ztd)
                 sums["state"] = sums["state"] + state_loss(model.read_state(z.float()), state_repr(s_target))
+                if r_prog is not None:
+                    p_next = model.process(z.float()).view(-1)
+                    p_t = torch.from_numpy(r_prog[target_idx]).to(DEV).float()
+                    sums["value"] = sums["value"] + F.smooth_l1_loss(p_next, p_t, beta=0.1)
+                    sums["reward"] = sums["reward"] + F.smooth_l1_loss(p_next - p_prev, p_t - p_prev_t, beta=0.1)
+                    sums["cum"] = sums["cum"] + F.smooth_l1_loss(p_next - p0_pred, p_t - p0_t, beta=0.1)
+                    p_prev = p_next
+                    p_prev_t = p_t
                 if k == 1:
                     z1 = z; zt1 = zt
             l_rank = torch.zeros((), device=DEV); l_rank_dev = torch.zeros((), device=DEV)
@@ -510,14 +549,25 @@ def main():
                           (zt.float() - zt.float().mean(1, keepdim=True))).abs().mean(dim=(1, 2))
                     l_rank_dev = l_rank_dev + F.relu(args.rank_dev_margin + dc_corr - dn).mean() / 2
         l_latent = sums["lat"] / K; l_state = l_state_cur + sums["state"] / K
-        total_loss = (args.latent_weight * l_latent + args.rank_weight * l_rank
+        if r_prog is not None:
+            l_value = sums["value"] / K
+            l_reward = sums["reward"] / K
+            l_cum = sums["cum"] / K
+        else:
+            l_value = torch.zeros((), device=DEV)
+            l_reward = torch.zeros((), device=DEV)
+            l_cum = torch.zeros((), device=DEV)
+        w = args.weights
+        total_core = (args.latent_weight * l_latent + w[0] * l_value + w[1] * l_reward + w[2] * l_cum)
+        total_loss = (total_core + args.rank_weight * l_rank
                       + args.rank_dev_weight * l_rank_dev + args.state_weight * l_state)
         comp = {"latent": float(l_latent.detach()), "latent_full": float((sums["full"] / K).detach()),
                 "latent_mean": float((sums["mean"] / K).detach()), "latent_dev": float((sums["dev"] / K).detach()),
-                "latent_rel": 0.0, "value": 0.0, "reward": 0.0, "cum": 0.0,
+                "latent_rel": 0.0,
+                "value": float(l_value.detach()), "reward": float(l_reward.detach()), "cum": float(l_cum.detach()),
                 "rank": float(l_rank.detach()), "rank_dev": float(l_rank_dev.detach()),
                 "state": float(l_state.detach()), "total": float(total_loss.detach()),
-                "core_total": float((args.latent_weight * l_latent).detach())}
+                "core_total": float(total_core.detach())}
         return comp, total_loss
 
     def branch_loss(idx, train=True):
@@ -529,6 +579,14 @@ def main():
         with torch.no_grad():
             z0 = model.encode(v0, s0).detach()
         l_state_cur = state_loss(model.read_state(z0), state_repr(s0))
+        b_prog = Bdata.get("progress")
+        b_start_prog = Bdata.get("start_progress")
+        b_idx_np = d["branch_index"][idx] if "branch_index" in d else None
+        li_np = d["L_index"][idx] if "L_index" in d else None
+        p0_t = p0_pred = None
+        if b_prog is not None:
+            p0_t = torch.from_numpy(b_start_prog[b_idx_np]).to(DEV).float()
+            p0_pred = model.process(z0).view(-1)
         Bn = B
         lengths = torch.from_numpy(d["L"][idx]).to(DEV).long()
         # targets / actions for three branches
@@ -536,21 +594,22 @@ def main():
         lt = torch.zeros((), device=DEV); lf = torch.zeros((), device=DEV)
         lm = torch.zeros((), device=DEV); ld = torch.zeros((), device=DEV)
         lstate = torch.zeros((), device=DEV)
+        lvalue = torch.zeros((), device=DEV); lreward = torch.zeros((), device=DEV); lcum = torch.zeros((), device=DEV)
         valid_mask = torch.from_numpy(d["valid"][idx].astype(np.float32)).to(DEV)
         with torch.autocast("cuda", dtype=torch.bfloat16):
-            for bi in range(3):
-                raw = torch.from_numpy(d["actions"][idx, bi]).to(DEV)
-                act = torch.from_numpy(d["actions"][idx, bi]).to(DEV)
+            for bt in range(3):
+                raw = torch.from_numpy(d["actions"][idx, bt]).to(DEV)
+                act = torch.from_numpy(d["actions"][idx, bt]).to(DEV)
                 # rebuild normalized actions for this branch
                 norm = (act - torch.from_numpy(action_mean).to(DEV)) / torch.from_numpy(action_std).to(DEV)
                 z = model.transition(z0, raw, norm, lengths)
-                ti = torch.from_numpy(d["target_idx"][idx, bi]).to(DEV).long()
+                ti = torch.from_numpy(d["target_idx"][idx, bt]).to(DEV).long()
                 vt = F.layer_norm(torch.from_numpy(np.asarray(feats_all[ti.cpu().numpy()])).to(DEV).float(), (1408,))
-                st = torch.from_numpy(d["target_state"][idx, bi]).to(DEV).float()
+                st = torch.from_numpy(d["target_state"][idx, bt]).to(DEV).float()
                 with torch.no_grad():
                     zt = model.encode(vt, st).detach()
                 preds.append(z.float()); targets.append(zt.float())
-                valid = valid_mask[:, bi]
+                valid = valid_mask[:, bt]
                 nvalid = valid.sum().clamp_min(1)
                 l_full = (z.float() - zt.float()).abs().mean(dim=(1, 2))
                 l_mean = (z.float().mean(1) - zt.float().mean(1)).abs().mean(1)
@@ -560,6 +619,14 @@ def main():
                 lm = lm + (l_mean * valid).sum() / nvalid
                 ld = ld + (l_dev * valid).sum() / nvalid
                 lstate = lstate + (state_loss(model.read_state(z.float()), state_repr(st)) * valid).sum() / nvalid
+                if b_prog is not None:
+                    p_next = model.process(z.float()).view(-1)
+                    p_t = torch.from_numpy(b_prog[b_idx_np, bt, li_np]).to(DEV).float()
+                    p_rew = p_t - p0_t
+                    p_cum = p_t - p0_t
+                    lvalue = lvalue + (F.smooth_l1_loss(p_next, p_t, beta=0.1, reduction="none") * valid).sum() / nvalid
+                    lreward = lreward + (F.smooth_l1_loss(p_next - p0_pred, p_rew, beta=0.1, reduction="none") * valid).sum() / nvalid
+                    lcum = lcum + (F.smooth_l1_loss(p_next - p0_pred, p_cum, beta=0.1, reduction="none") * valid).sum() / nvalid
         l_latent = args.latent_mean_weight * lm + args.latent_dev_weight * ld
         # rank correct vs negatives against the correct target
         zc, zt_c = preds[0], targets[0]
@@ -577,14 +644,25 @@ def main():
             nneg += 1
         l_rank = l_rank / max(1, nneg); l_rank_dev = l_rank_dev / max(1, nneg)
         l_state = l_state_cur + lstate / 3
-        total_loss = (args.latent_weight * l_latent + args.rank_weight * l_rank
+        if b_prog is not None:
+            l_value = lvalue / 3
+            l_reward = lreward / 3
+            l_cum = lcum / 3
+        else:
+            l_value = torch.zeros((), device=DEV)
+            l_reward = torch.zeros((), device=DEV)
+            l_cum = torch.zeros((), device=DEV)
+        w = args.weights
+        total_core = (args.latent_weight * l_latent + w[0] * l_value + w[1] * l_reward + w[2] * l_cum)
+        total_loss = (total_core + args.rank_weight * l_rank
                       + args.rank_dev_weight * l_rank_dev + args.state_weight * l_state)
         comp = {"latent": float(l_latent.detach()), "latent_full": float((lf / 3).detach()),
                 "latent_mean": float((lm / 3).detach()), "latent_dev": float((ld / 3).detach()),
-                "latent_rel": 0.0, "value": 0.0, "reward": 0.0, "cum": 0.0,
+                "latent_rel": 0.0,
+                "value": float(l_value.detach()), "reward": float(l_reward.detach()), "cum": float(l_cum.detach()),
                 "rank": float(l_rank.detach()), "rank_dev": float(l_rank_dev.detach()),
                 "state": float(l_state.detach()), "total": float(total_loss.detach()),
-                "core_total": float((args.latent_weight * l_latent).detach())}
+                "core_total": float(total_core.detach())}
         return comp, total_loss
 
     @torch.no_grad()
@@ -799,6 +877,9 @@ def main():
                 best_match = val["branch"].get("match_full", -1.0)
                 torch.save(model.state_dict(), out_dir / f"{args.name}_best_branch.pt")
                 print("saved best branch match", best_match, flush=True)
+        if args.save_every and step % args.save_every == 0:
+            torch.save(model.state_dict(), out_dir / f"{args.name}_step{step}.pt")
+            print(f"saved step {step}", flush=True)
     torch.save(model.state_dict(), out_dir / f"{args.name}_last.pt")
     print("done", args.name, "best_core", best_core, "best_branch_match", best_match,
           "sec", time.time() - t0, flush=True)

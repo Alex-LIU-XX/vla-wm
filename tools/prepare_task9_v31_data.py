@@ -8,6 +8,7 @@ Run with the Galaxea venv.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -79,6 +80,15 @@ def encode_frames(frames_path: str, features_path: str, n: int, batch: int = 16)
 
 
 def main():
+    global RAW, OUT, DEMO
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--raw", default=str(RAW))
+    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--demo", default=str(DEMO))
+    args = ap.parse_args()
+    RAW = Path(args.raw)
+    OUT = Path(args.out)
+    DEMO = Path(args.demo)
     OUT.mkdir(parents=True, exist_ok=True)
     # demo train action stats (same convention as v3)
     demo_state = np.load(DEMO / "state7.npy").astype(np.float32)
@@ -99,6 +109,11 @@ def main():
     rng = np.load(RAW / "random_states8.npy")
     rep = np.load(RAW / "random_episode.npy")
     rfi = np.load(RAW / "random_frame_index.npy")
+    r_eps = np.unique(rep)
+    if 1080 in set(int(e) for e in r_eps):
+        meta["val_random_eps"] = [int(e) for e in r_eps if int(e) >= 1080]
+    else:
+        meta["val_random_eps"] = [int(e) for e in r_eps if int(e) >= 1040]
     n_r = len(rng)
     rs7 = state7_from_state8(rng)
     rad = np.zeros_like(rs7)

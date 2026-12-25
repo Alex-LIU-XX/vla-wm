@@ -119,7 +119,8 @@ def branch_points(n, n_points=2):
         return []
     if n_points == 2:
         return sorted(set([min(int(round(0.25 * (n - 1))), bmax), min(int(round(0.50 * (n - 1))), bmax)]))
-    return [min(int(round(f * (n - 1))), bmax) for f in np.linspace(0.2, 0.6, n_points)]
+    # Scale-up mode: cover the full valid branch range [0, bmax].
+    return sorted(set([min(int(round(f * bmax)), bmax) for f in np.linspace(0.0, 1.0, n_points)]))
 
 
 def collect_branches(env, init, demo_map, n_eps, n_points, seed):
