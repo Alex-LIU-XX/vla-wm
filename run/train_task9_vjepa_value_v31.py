@@ -15,17 +15,22 @@ next latent.  No state is passed to the process head or transition.
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import math
+import os
 import sys
 import time
 from pathlib import Path
 
 import numpy as np
 import torch
+import torch.distributed as dist
 import torch.nn.functional as F
 
-ROOT = Path("/root/workspace/vla-wm")
+# Repository root: works for a local checkout and for the CPFS code snapshot
+# used by the DLC container.
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src/vjepa2_code"))
 from src.hub.backbones import _clean_backbone_key, vjepa2_ac_vit_giant  # noqa: E402
 from src.models.ac_value_predictor_v31 import ACValuePredictorV31  # noqa: E402
@@ -44,7 +49,14 @@ TRAIN_EPS = list(range(383, 428))
 VAL_EPS = list(range(428, 433))
 MIN_L, MAX_L = 10, 32
 K_MAX = 6
-STATE_SCALE = torch.tensor([0.2, 0.2, 0.2, 0.5, 0.5, 0.5, 0.5, 0.5], device=DEV)
+STATE_SCALE = None
+
+# torchrun (or DLC NPROC_PER_NODE) sets these; a plain `python ...` run has
+# WORLD_SIZE=1 and keeps the original single-GPU behavior.
+WORLD_SIZE = int(os.environ.get("WORLD_SIZE", "1"))
+RANK = int(os.environ.get("RANK", "0"))
+LOCAL_RANK = int(os.environ.get("LOCAL_RANK", "0"))
+IS_DIST = WORLD_SIZE > 1
 
 
 def windows_by_k_l(episodes, lengths, offsets, K):
@@ -106,6 +118,28 @@ def reg_metrics(pred, true):
     return {"mae": float(np.abs(pred - true).mean())}
 
 
+def sync_gradients(model):
+    """Average parameter gradients across ranks.
+
+    The model is called through custom methods (encode/transition/process), so
+    we do the all-reduce explicitly instead of wrapping it in DDP.  Source type
+    and rollout length are broadcast each step, therefore every rank has the
+    same set of used parameters and the same flattened gradient layout.
+    """
+    if not IS_DIST:
+        return
+    params = [p for p in model.parameters() if p.grad is not None]
+    if not params:
+        return
+    grads = [p.grad for p in params]
+    flat = torch._utils._flatten_dense_tensors(grads)
+    dist.all_reduce(flat, op=dist.ReduceOp.SUM)
+    flat.div_(WORLD_SIZE)
+    synced = torch._utils._unflatten_dense_tensors(flat, grads)
+    for p, g in zip(params, synced):
+        p.grad = g
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", type=int, default=2500)
@@ -120,6 +154,7 @@ def main():
     ap.add_argument("--name", default="task9_vjepa_value_v31_seed0")
     ap.add_argument("--out-dir", default=str(OUT))
     ap.add_argument("--init-v3", default=INIT_V3)
+    ap.add_argument("--official-ckpt", default=OFFICIAL_CKPT)
     ap.add_argument("--data-dir", default=str(DATA))
     ap.add_argument("--data31-dir", default=str(DATA31))
     ap.add_argument("--resume", default="")
@@ -153,10 +188,32 @@ def main():
     ap.add_argument("--no-official-action", action="store_true")
     ap.add_argument("--branch-batch", type=int, default=2)
     ap.add_argument("--skip-init-eval", action="store_true")
+    ap.add_argument("--perf-source", choices=("demo", "branch", "random"), default="",
+                    help="fixed source for throughput probes; empty keeps the training mixture")
+    ap.add_argument("--perf-k", type=int, default=-1,
+                    help="fixed rollout length K for throughput probes")
+    ap.add_argument("--perf-stages", action="store_true",
+                    help="record synchronized forward/backward/sync/optimizer times (probe only)")
+    ap.add_argument("--gc-freeze", action="store_true",
+                    help="gc.collect()+gc.freeze() before the training loop")
     args = ap.parse_args()
 
-    torch.manual_seed(args.seed); np.random.seed(args.seed)
-    rng = np.random.default_rng(args.seed)
+    global DEV, STATE_SCALE
+    if IS_DIST:
+        torch.cuda.set_device(LOCAL_RANK)
+        dist.init_process_group(backend="nccl")
+        DEV = f"cuda:{LOCAL_RANK}"
+        if RANK == 0:
+            print(f"distributed: world_size={WORLD_SIZE} local_rank={LOCAL_RANK}", flush=True)
+    else:
+        DEV = "cuda"
+    STATE_SCALE = torch.tensor([0.2, 0.2, 0.2, 0.5, 0.5, 0.5, 0.5, 0.5], device=DEV)
+
+    # Different ranks must draw different samples; rank 0 keeps the original
+    # seed so a WORLD_SIZE=1 run is unchanged.
+    rank_seed = args.seed + 1000 * RANK
+    torch.manual_seed(rank_seed); np.random.seed(rank_seed)
+    rng = np.random.default_rng(rank_seed)
     torch.backends.cuda.matmul.allow_tf32 = True
     torch.backends.cudnn.allow_tf32 = True
 
@@ -287,7 +344,7 @@ def main():
     # ---------- model ----------
     encoder, base = vjepa2_ac_vit_giant(pretrained=False)
     del encoder
-    ck = torch.load(OFFICIAL_CKPT, map_location="cpu", weights_only=False)
+    ck = torch.load(args.official_ckpt, map_location="cpu", weights_only=False)
     base.load_state_dict(_clean_backbone_key(ck["predictor"]), strict=True)
     del ck
     model = ACValuePredictorV31(
@@ -337,22 +394,24 @@ def main():
     out_dir = Path(args.out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     train_log = out_dir / f"{args.name}_train.jsonl"
     val_log = out_dir / f"{args.name}_val.jsonl"
-    train_log.write_text(""); val_log.write_text("")
-    (out_dir / f"{args.name}_config.json").write_text(json.dumps({
-        "args": vars(args), "train_eps": train_eps, "val_eps": val_eps,
-        "k_max": K_MAX, "k_values": list(range(K_MAX + 1)),
-        "action_mean": action_mean.tolist(), "action_std": action_std.tolist(),
-        "windows_train": {str(K): int(sum(len(train_sets[K][L]) for L in range(MIN_L, MAX_L + 1))) for K in range(1, K_MAX + 1)},
-        "windows_val_fixed": {str(K): int(len(val_sets[K][0])) for K in range(1, K_MAX + 1)},
-        "random_train_windows": {str(K): int(sum(len(R["train"][K][L]) for L in range(MIN_L, MAX_L + 1))) for K in range(1, 4)} if R else None,
-        "branch_triplets": {k: int(len(v["ep"])) for k, v in Bdata["split"].items()} if Bdata else None,
-        "official_init": OFFICIAL_CKPT, "init_v3": args.init_v3,
-        "loss": "decomposed latent + 5*(value+reward+cum) + rank + rank_dev + state_readout",
-        "action": ("20Hz raw OSC action; deployable interface" if args.raw_action
-                   else "20Hz state delta; oracle-style interface"),
-        "action_source": ("demo_raw_action_sim.npy / raw/*_actions_sim.npy" if args.raw_action
-                          else "action_delta.npy / *_action_delta.npy"),
-    }, indent=2))
+    if RANK == 0:
+        train_log.write_text(""); val_log.write_text("")
+        (out_dir / f"{args.name}_config.json").write_text(json.dumps({
+            "args": vars(args), "world_size": WORLD_SIZE, "local_rank": LOCAL_RANK,
+            "train_eps": train_eps, "val_eps": val_eps,
+            "k_max": K_MAX, "k_values": list(range(K_MAX + 1)),
+            "action_mean": action_mean.tolist(), "action_std": action_std.tolist(),
+            "windows_train": {str(K): int(sum(len(train_sets[K][L]) for L in range(MIN_L, MAX_L + 1))) for K in range(1, K_MAX + 1)},
+            "windows_val_fixed": {str(K): int(len(val_sets[K][0])) for K in range(1, K_MAX + 1)},
+            "random_train_windows": {str(K): int(sum(len(R["train"][K][L]) for L in range(MIN_L, MAX_L + 1))) for K in range(1, 4)} if R else None,
+            "branch_triplets": {k: int(len(v["ep"])) for k, v in Bdata["split"].items()} if Bdata else None,
+            "official_init": args.official_ckpt, "init_v3": args.init_v3,
+            "loss": "decomposed latent + 5*(value+reward+cum) + rank + rank_dev + state_readout",
+            "action": ("20Hz raw OSC action; deployable interface" if args.raw_action
+                       else "20Hz state delta; oracle-style interface"),
+            "action_source": ("demo_raw_action_sim.npy / raw/*_actions_sim.npy" if args.raw_action
+                              else "action_delta.npy / *_action_delta.npy"),
+        }, indent=2))
     print("model params", sum(p.numel() for p in model.parameters()) / 1e6, flush=True)
     if hasattr(model, "action_gate"):
         print("action gate init", float(model.action_gate.detach()), flush=True)
@@ -811,78 +870,148 @@ def main():
 
     best_core = float("inf"); best_match = -1.0
     if args.steps > 0 and not args.skip_init_eval:
-        val = evaluate()
-        with val_log.open("a") as f:
-            f.write(json.dumps({"step": 0, "elapsed": 0.0, "val": val}) + "\n")
-        best_core = val["mean_core"]
-        if "branch" in val:
-            best_match = val["branch"].get("match_full", -1.0)
-        print("step 0 val", json.dumps(val), flush=True)
+        if RANK == 0:
+            val = evaluate()
+            with val_log.open("a") as f:
+                f.write(json.dumps({"step": 0, "elapsed": 0.0, "val": val}) + "\n")
+            best_core = val["mean_core"]
+            if "branch" in val:
+                best_match = val["branch"].get("match_full", -1.0)
+            print("step 0 val", json.dumps(val), flush=True)
+        if IS_DIST:
+            dist.barrier()
 
+    if args.gc_freeze:
+        gc.collect(); gc.freeze()
+        if RANK == 0:
+            print("gc freeze enabled", flush=True)
     t0 = time.time()
     for step in range(1, total + 1):
-        u = rng.random()
-        source = "demo"
-        if Bdata is not None and u < args.branch_prob:
-            source = "branch"
-        elif R is not None and u < args.branch_prob + args.random_prob:
-            source = "random"
+        t_step_start = time.time()
+        # Source type and rollout length must be identical on all ranks so that
+        # the same subset of parameters is used and gradients can be averaged.
+        source_code, K = 0, 0
+        if RANK == 0:
+            if args.perf_source:
+                source_code = {"demo": 0, "branch": 1, "random": 2}[args.perf_source]
+                if source_code == 0:
+                    K = args.perf_k if args.perf_k >= 0 else 0
+                elif source_code == 2:
+                    K = args.perf_k if args.perf_k >= 0 else 1
+                else:
+                    K = 1
+                if source_code == 2 and K not in (1, 2, 3):
+                    K = 1
+                if source_code == 0 and not (0 <= K <= K_MAX):
+                    K = 0
+            else:
+                u = rng.random()
+                if Bdata is not None and u < args.branch_prob:
+                    source_code = 1
+                elif R is not None and u < args.branch_prob + args.random_prob:
+                    source_code = 2
+                else:
+                    source_code = 0
+                if source_code == 2:
+                    K = int(rng.integers(1, 4))
+                    if K not in R["train"] or sum(len(R["train"][K][L]) for L in range(MIN_L, MAX_L + 1)) == 0:
+                        K = 1
+                elif source_code == 0:
+                    K = int(rng.integers(0, K_MAX + 1))
+                else:
+                    K = 1
+        if IS_DIST:
+            ctrl = torch.tensor([source_code, K], dtype=torch.long, device=DEV)
+            dist.broadcast(ctrl, src=0)
+            source_code, K = int(ctrl[0]), int(ctrl[1])
+        source = ("demo", "branch", "random")[source_code]
 
         if source == "branch":
             idx = rng.choice(len(Bdata["split"]["train"]["ep"]), size=args.branch_batch, replace=True)
             comp, loss = branch_loss(idx, train=True)
             rec = {"step": step, "source": source, "K": 1, "batch": len(idx),
+                   "world_size": WORLD_SIZE,
                    "branch_mean_L": float(Bdata["split"]["train"]["L"][idx].mean()), **comp,
                    "lr_base": sched.get_last_lr()[0], "lr_new": sched.get_last_lr()[1],
                    "elapsed": time.time() - t0}
         elif source == "random":
-            K = int(rng.integers(1, 4))
-            if K not in R["train"] or sum(len(R["train"][K][L]) for L in range(MIN_L, MAX_L + 1)) == 0:
-                K = 1
             starts, Ls = select_samples(rng, R["train"][K], args.batch)
             comp, loss = random_loss(starts, Ls, K, train=True)
-            rec = {"step": step, "source": source, "K": K, "batch": len(starts), **comp,
+            rec = {"step": step, "source": source, "K": K, "batch": len(starts),
+                   "world_size": WORLD_SIZE, **comp,
                    "lr_base": sched.get_last_lr()[0], "lr_new": sched.get_last_lr()[1],
                    "elapsed": time.time() - t0}
         else:
-            K = int(rng.integers(0, K_MAX + 1))
             if K == 0:
                 starts = rng.choice(train_all_idx, size=args.batch, replace=True); Ls = None
             else:
                 starts, Ls = select_samples(rng, train_sets[K], args.batch)
             comp, loss = demo_loss(starts, Ls, K, train=True)
-            rec = {"step": step, "source": source, "K": K, "batch": len(starts), **comp,
+            rec = {"step": step, "source": source, "K": K, "batch": len(starts),
+                   "world_size": WORLD_SIZE, **comp,
                    "lr_base": sched.get_last_lr()[0], "lr_new": sched.get_last_lr()[1],
                    "elapsed": time.time() - t0}
+        if args.perf_stages:
+            torch.cuda.synchronize()
+            rec["fwd_sec"] = time.time() - t_step_start  # includes data + forward
         opt.zero_grad(set_to_none=True)
+        t_bwd = time.time()
         loss.backward()
+        if args.perf_stages:
+            torch.cuda.synchronize()
+            rec["bwd_sec"] = time.time() - t_bwd
+        t_sync = time.time()
+        sync_gradients(model)
+        if args.perf_stages:
+            torch.cuda.synchronize()
+            rec["sync_sec"] = time.time() - t_sync
+        t_opt = time.time()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step(); sched.step()
-        with train_log.open("a") as f:
-            f.write(json.dumps(rec) + "\n")
-        if step % 50 == 0:
-            print(f"step {step} {rec['source']} K {rec['K']} total {rec['total']:.4f} latent {rec['latent']:.4f} "
-                  f"rank {rec['rank']:.4f} rank_dev {rec['rank_dev']:.4f} state {rec['state']:.4f} "
-                  f"value {rec['value']:.4f} sec {rec['elapsed']:.0f}", flush=True)
+        if args.perf_stages:
+            torch.cuda.synchronize()
+            rec["opt_sec"] = time.time() - t_opt
+        rec["step_sec"] = time.time() - t_step_start
+        rec["peak_mem_gb"] = torch.cuda.max_memory_allocated(DEV) / 1e9 if DEV.startswith("cuda") else 0.0
+        if RANK == 0:
+            with train_log.open("a") as f:
+                f.write(json.dumps(rec) + "\n")
+            if args.perf_source:
+                # Machine-readable line for train-perf-tuning/steady_throughput.py.
+                # Data loading is interleaved with model calls in this script, so
+                # timing/data is 0 and timing/model is the full steady step time.
+                print(f"Step {step} | source {source} K {K} | timing/data=0.000 "
+                      f"timing/model={rec['step_sec']:.3f} | peak_mem_gb={rec['peak_mem_gb']:.2f}", flush=True)
+            if step % 50 == 0:
+                print(f"step {step} {rec['source']} K {rec['K']} total {rec['total']:.4f} latent {rec['latent']:.4f} "
+                      f"rank {rec['rank']:.4f} rank_dev {rec['rank_dev']:.4f} state {rec['state']:.4f} "
+                      f"value {rec['value']:.4f} sec {rec['elapsed']:.0f} step_sec {rec['step_sec']:.2f}", flush=True)
         if args.eval_every and step % args.eval_every == 0:
-            val = evaluate()
-            with val_log.open("a") as f:
-                f.write(json.dumps({"step": step, "elapsed": time.time() - t0, "val": val}) + "\n")
-            print(f"VAL step {step} " + json.dumps(val), flush=True)
-            if val["mean_core"] < best_core:
-                best_core = val["mean_core"]
-                torch.save(model.state_dict(), out_dir / f"{args.name}_best.pt")
-                print("saved best core", best_core, flush=True)
-            if "branch" in val and val["branch"].get("match_full", -1.0) > best_match:
-                best_match = val["branch"].get("match_full", -1.0)
-                torch.save(model.state_dict(), out_dir / f"{args.name}_best_branch.pt")
-                print("saved best branch match", best_match, flush=True)
-        if args.save_every and step % args.save_every == 0:
+            if RANK == 0:
+                val = evaluate()
+                with val_log.open("a") as f:
+                    f.write(json.dumps({"step": step, "elapsed": time.time() - t0, "val": val}) + "\n")
+                print(f"VAL step {step} " + json.dumps(val), flush=True)
+                if val["mean_core"] < best_core:
+                    best_core = val["mean_core"]
+                    torch.save(model.state_dict(), out_dir / f"{args.name}_best.pt")
+                    print("saved best core", best_core, flush=True)
+                if "branch" in val and val["branch"].get("match_full", -1.0) > best_match:
+                    best_match = val["branch"].get("match_full", -1.0)
+                    torch.save(model.state_dict(), out_dir / f"{args.name}_best_branch.pt")
+                    print("saved best branch match", best_match, flush=True)
+            if IS_DIST:
+                dist.barrier()
+        if args.save_every and step % args.save_every == 0 and RANK == 0:
             torch.save(model.state_dict(), out_dir / f"{args.name}_step{step}.pt")
             print(f"saved step {step}", flush=True)
-    torch.save(model.state_dict(), out_dir / f"{args.name}_last.pt")
-    print("done", args.name, "best_core", best_core, "best_branch_match", best_match,
-          "sec", time.time() - t0, flush=True)
+    if RANK == 0:
+        torch.save(model.state_dict(), out_dir / f"{args.name}_last.pt")
+        print("done", args.name, "best_core", best_core, "best_branch_match", best_match,
+              "sec", time.time() - t0, flush=True)
+    if IS_DIST:
+        dist.barrier()
+        dist.destroy_process_group()
 
 
 if __name__ == "__main__":
