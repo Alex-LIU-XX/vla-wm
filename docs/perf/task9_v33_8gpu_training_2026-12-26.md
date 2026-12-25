@@ -125,6 +125,7 @@ branch 扫描的步时噪声 ±23–28%，且 batch 8/12/16 的差异在噪声�
 - 前 23 步（混合源）平均 0.977 s/步，首步冷启 3.55 s；峰值 `torch` 分配 85.6 GB（尚未到 demo K=6 的 97 GB）。按此初速 30k 步约 8.2 h 训练 + 约 2.1 h 评测 + 启动，预计总墙钟约 10–11 h。
 - 训练每 50 步打印一行；eval 在 step 1000 首次写出 `VAL step 1000`（step 0 已写）。若出现 NaN/OOM，按 §10 的回退条件处理。
 - 已观察到的验证进展：step 0 `mean_core=0.6794 / branch match_full=0.6896`；step 1000 `0.6164 / 0.7337`；step 2000 `0.5097 / 0.7777`；step 2500 已保存 `*_step2500.pt` 与 best 权重。训练仍按 30k 目标继续，说明 Yuheng branch progress 已有效进入训练。
+- 正式混合源的 nvidia-smi 活跃采样均值约 42%（前 ~400 步、约 128 个 5 s 采样；无评测阶段），低于固定 demo K=6 的 74%。原因是每一步的 K 在 0..6 变化、random/branch 步更短（branch 全局 batch 96），以及每步 source/K 的 CPU/广播开销；按平均 global batch 288 与 0.79 s/步估算吞吐约 360 samples/s。要把这一指标继续拉高，可考虑提高 branch batch（会改变分支样本权重）、按 K 自适应 batch、分布式评测，或对 predictor 块做 `torch.compile`/CUDA Graphs（当前未做）。
 
 ## 6. 结论
 

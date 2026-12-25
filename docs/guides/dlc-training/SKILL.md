@@ -278,6 +278,7 @@ head -5 /mnt/data/wm_robust_vla_weights/task9_vjepa_value_v33_scale/gpu_metrics.
 - 正式 30k 作业：`dlc1qtohzfu528ea`（`wm-v33-scale-8gpu`，2026-12-26 00:18 CST 提交）。step 0 评估
   `mean_core=0.6794`、branch `match_full=0.6896`；step 1000 为 0.6164 / 0.7337，step 2000 为
   0.5097 / 0.7777；step 2500 checkpoint 已保存，前 23 步平均 0.977 s/步、峰值分配 85.6–96.9 GB。
+  活跃 GPU 利用率（混合源前半小时）约 42%，低于固定 demo K=6 的 74%；提升方向与代价见性能报告。
   后续监控从 `status.sh` / `dlc_train.log` 确认后续 val 与显存；若出现 OOM/NaN，按 §7 回退 B32 或检查标签。
 
 ## 10. 最小复现清单（Checklist）
