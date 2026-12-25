@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+.DS_Store
+.vscode/
+.idea/
+.env
+.env.*
+
+# Environments
+.venv/
+venv/
+
+# Local scratch
+tmp/
+
+# Large artifacts (keep weights/data in /mnt/data or external storage)
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.npy
+*.npz
+*.pkl
+*.pickle
+*.parquet
+*.h5
+*.hdf5
+*.bin
+*.mp4
+*.mov
+*.webm
+*.zip
+*.tar
+*.tgz
+*.7z
+*.log
+*.pdf
+
+# Data: keep only the small reference fixtures; large datasets are symlinks/external
+data/*
+!data/README.md
+!data/demo_stove.npz
+!data/task9_demo_actions.npz
+!data/task9_demo_init_map.json
+!data/task9_demo_lengths.json
+logs/
+
+# Results: keep top-level summary JSON and the report figures; everything else is generated
+results/*
+!results/*.json
+!results/README.md
+!results/figures/
+
+# Generated HTML (dashboards / viewers / report intermediates)
+docs/*.html
