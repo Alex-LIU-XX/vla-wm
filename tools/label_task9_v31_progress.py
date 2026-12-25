@@ -89,7 +89,13 @@ def main():
     print(f"refs: ep383 raw frames {REF_STEPS} from {args.demo_dir}", flush=True)
     model = Yuheng("4b", weights_dir=WEIGHTS, device="cuda:0")
 
-    summary = {"ref_steps": REF_STEPS, "data_dir": str(data_dir)}
+    sp = out_dir / "progress_yuheng_summary.json"
+    if sp.exists():
+        summary = json.loads(sp.read_text())
+        summary["ref_steps"] = REF_STEPS
+        summary["data_dir"] = str(data_dir)
+    else:
+        summary = {"ref_steps": REF_STEPS, "data_dir": str(data_dir)}
     if not args.skip_branch:
         bf = raw_dir / "branch_frames_256.npy"
         n_frames = len(np.load(bf, mmap_mode="r"))
