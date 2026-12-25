@@ -106,6 +106,26 @@ def build():
                 else f"已停止或完成 · step {train_step:,}"
             )
     data_status = "已生成" if data_ready else "构建中"
+
+    val_log = train_log.with_name(train_log.name.replace("_train.jsonl", "_val.jsonl"))
+    val_step, val_core, val_branch = 0, None, None
+    if val_log.exists():
+        last_val = ""
+        with val_log.open() as f:
+            for line in f:
+                if line.strip():
+                    last_val = line
+        if last_val:
+            rec = json.loads(last_val)
+            val_step = int(rec.get("step", 0))
+            v = rec.get("val", {})
+            val_core = v.get("mean_core")
+            val_branch = (v.get("branch") or {}).get("match_full")
+    val_text = ""
+    if val_core is not None:
+        val_text = f"；最近验证 step {val_step}: mean_core {val_core:.4f}"
+        if val_branch is not None:
+            val_text += f"，branch match_full {val_branch:.4f}"
     now = time.strftime("%Y-%m-%d %H:%M")
 
     def bar(label, val, d, color):
@@ -132,7 +152,7 @@ def build():
     html = f'''
     <div class="card">
       <h2>规模化配置与执行状态</h2>
-      <p class="card-sub">目标：在 task 9 成功数据 + 反事实分支 + 随机轨迹上扩大数据、加大 batch、延长训练，观察完全收敛；所有过程分统一用 Yuheng 4B 生成。截至 {now}：82,454 帧数据{data_status}，过程分：{progress_status}，训练：{train_status}。训练平台：阿里云 PAI-DLC 单节点 8×L20X（DDP）。</p>
+      <p class="card-sub">目标：在 task 9 成功数据 + 反事实分支 + 随机轨迹上扩大数据、加大 batch、延长训练，观察完全收敛；所有过程分统一用 Yuheng 4B 生成。截至 {now}：82,454 帧数据{data_status}，过程分：{progress_status}，训练：{train_status}{val_text}。训练平台：阿里云 PAI-DLC 单节点 8×L20X（DDP）。</p>
       <div class="kpi">
         <div class="item"><span class="label">总帧数</span><span class="value">82,454</span><span class="hint">新采集 78,000 + demo 4,454</span></div>
         <div class="item"><span class="label">反事实分支</span><span class="value">70,000</span><span class="hint">1,000 点 × 3 类 × 23 个 L</span></div>

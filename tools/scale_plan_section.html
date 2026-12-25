@@ -1,11 +1,11 @@
 <div class="card">
       <h2>规模化配置与执行状态</h2>
-      <p class="card-sub">目标：在 task 9 成功数据 + 反事实分支 + 随机轨迹上扩大数据、加大 batch、延长训练，观察完全收敛；所有过程分统一用 Yuheng 4B 生成。截至 2026-12-26 00:25：82,454 帧数据已生成，过程分：Yuheng 完成，训练：运行中 · step 26。训练平台：阿里云 PAI-DLC 单节点 8×L20X（DDP）。</p>
+      <p class="card-sub">目标：在 task 9 成功数据 + 反事实分支 + 随机轨迹上扩大数据、加大 batch、延长训练，观察完全收敛；所有过程分统一用 Yuheng 4B 生成。截至 2026-12-26 01:00：82,454 帧数据已生成，过程分：Yuheng 完成，训练：运行中 · step 2,149；最近验证 step 2000: mean_core 0.5097，branch match_full 0.7777。训练平台：阿里云 PAI-DLC 单节点 8×L20X（DDP）。</p>
       <div class="kpi">
         <div class="item"><span class="label">总帧数</span><span class="value">82,454</span><span class="hint">新采集 78,000 + demo 4,454</span></div>
         <div class="item"><span class="label">反事实分支</span><span class="value">70,000</span><span class="hint">1,000 点 × 3 类 × 23 个 L</span></div>
         <div class="item"><span class="label">batch</span><span class="value">48</span><span class="hint">每卡；8 卡全局 384 · branch 12/96</span></div>
-        <div class="item"><span class="label">训练步数</span><span class="value">30,000</span><span class="hint">DLC 8×L20X；当前 26 步</span></div>
+        <div class="item"><span class="label">训练步数</span><span class="value">30,000</span><span class="hint">DLC 8×L20X；当前 2,149 步</span></div>
       </div>
       <div class="info-line">
         <span class="pill">数据 <strong>已生成</strong></span>
@@ -13,7 +13,7 @@
         <span class="pill">LR <strong>5e-6 / 5e-5</strong></span>
         <span class="pill">采样 <strong>demo 0.50 / branch 0.35 / random 0.15</strong></span>
         <span class="pill">过程分 <strong>Yuheng 完成</strong></span>
-        <span class="pill">训练 <strong>运行中 · step 26</strong></span>
+        <span class="pill">训练 <strong>运行中 · step 2,149</strong></span>
       </div>
     </div>
 
@@ -26,12 +26,12 @@
         <tr><td><strong>合计</strong></td><td><strong>15,454 帧</strong></td><td><strong>82,454 帧</strong></td><td>约 5.3 倍；有效分支 triplet 22,987</td></tr>
       </tbody></table></div>
       <p class="note">分支 train / val 按 episode 切分：900 / 100 个分支点，对应 20,687 / 2,300 个有效 triplet（共 22,987，13 个点因轨迹末尾不足 L 无效）。分支点覆盖整条轨迹，不再只取 20%–60% 段。</p>
-      <p class="note"><strong>实际构建：</strong>输出目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac/task9_v33_scale</code>；新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB），demo 4,454 帧复用 task9_20hz。当前 <code>jepa_ac</code> 共 86.3 GB，<code>/mnt/data</code> 剩余约 1538 GB。Yuheng 状态：Yuheng 完成；训练：运行中 · step 26。</p>
+      <p class="note"><strong>实际构建：</strong>输出目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac/task9_v33_scale</code>；新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB），demo 4,454 帧复用 task9_20hz。当前 <code>jepa_ac</code> 共 86.3 GB，<code>/mnt/data</code> 剩余约 1535 GB。Yuheng 状态：Yuheng 完成；训练：运行中 · step 2,149。</p>
     </div>
 
     <div class="card section-gap">
       <h2>2. 构建前存储基线：feature 缓存是大头</h2>
-      <p class="card-sub">以下为 82,454 帧新数据构建前的快照（不含 task9_v33_scale）：目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac</code> 约 <strong>14.8 GB</strong>。构建后含新数据共 86.3 GB，<code>/mnt/data</code> 剩余约 1538 GB。</p>
+      <p class="card-sub">以下为 82,454 帧新数据构建前的快照（不含 task9_v33_scale）：目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac</code> 约 <strong>14.8 GB</strong>。构建后含新数据共 86.3 GB，<code>/mnt/data</code> 剩余约 1535 GB。</p>
       <div class="kpi">
         <div class="item"><span class="label">总占用</span><span class="value">14.8 GB</span><span class="hint">约 13.7 GiB</span></div>
         <div class="item"><span class="label">feature 缓存</span><span class="value" style="color:#dc2626">11.6 GB</span><span class="hint">78.6% · 大头</span></div>
@@ -111,7 +111,7 @@
         <tr><td>耗时</td><td>36.7 min</td><td>约 16–18 h（4090）</td><td>预计约 9–11 h（含评测；待首个 1k 评测确认）</td></tr>
         <tr><td>显存</td><td>—</td><td>B16 峰值 32.7 GB（4090 46 GB）</td><td>B48 demo K=6 约 <strong>105 GB</strong> / 143.8 GB（L20X）；branch12 约 18 GB</td></tr>
       </tbody></table></div>
-      <p class="note">实际新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB）；当前 <code>/mnt/data</code> 剩余约 1538 GB。DLC 作业使用 CPFS 代码快照、StarVLA 预建 venv 与容器路径 <code>/mnt/data/users/alex/...</code>；详见 <code>docs/guides/dlc-training/SKILL.md</code> 与 <code>docs/perf/task9_v33_8gpu_training_2026-12-26.md</code>。</p>
+      <p class="note">实际新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB）；当前 <code>/mnt/data</code> 剩余约 1535 GB。DLC 作业使用 CPFS 代码快照、StarVLA 预建 venv 与容器路径 <code>/mnt/data/users/alex/...</code>；详见 <code>docs/guides/dlc-training/SKILL.md</code> 与 <code>docs/perf/task9_v33_8gpu_training_2026-12-26.md</code>。</p>
     </div>
 
     <div class="card section-gap">
