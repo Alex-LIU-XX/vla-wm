@@ -302,7 +302,36 @@ bash scripts/train_task9_v33_scale.sh
 数据细节：
 
 - `task9_v33_scale/` 包含 `branch_progress.npy` `[1000,3,23]`、`branch_start_progress.npy` `[1000]`、`random_progress.npy` `[8000]`；trainer 会自动读取并把 value/reward/cum 加到 branch/random 损失。
-- branch train/val 按 episode 切：900 / 100 个点，对应 20,700 / 2,300 个 triplet；random 1000–1079 train / 1080–1099 val。
+- branch train/val 按 episode 切：900 / 100 个点，有效 triplet 20,687 / 2,300；random 1000–1079 train / 1080–1099 val。
 - 旧的 `task9_v31/` 仍保留（100 点 / 50 random eps），用于旧结果对照；不要用它跑 82k 新配置。
 - 训练产生的 `*_step{2500,5000,...}.pt` 可用于事后离线 G0.5 排序；G0.5 分支数据在当前 `results/g05_task9_action_scoring/branches/`，不入 git。
 - 本指南的 §4 仍是从零复现最小链路（3000 步 / 旧 14.8 GB 数据）；§8 是当前规模化主线。
+
+### 8.1 DLC 8 卡实际执行（2026-12-26）
+
+上面的 `scripts/train_task9_v33_scale.sh` 是单卡参考配置。当前实际主线用阿里云 PAI-DLC
+单节点 8×L20X，执行 skill 见 [`guides/dlc-training/SKILL.md`](guides/dlc-training/SKILL.md)，性能报告见
+[`perf/task9_v33_8gpu_training_2026-12-26.md`](perf/task9_v33_8gpu_training_2026-12-26.md)。
+
+```bash
+cd /root/workspace/vla-wm
+# 同步代码到 CPFS 并提交 8 卡 DLC（默认每卡 batch48 / branch12 / 30k / eval1000）
+bash scripts/dlc/launch_task9_v33_scale.sh --run-id wm_v33_scale_8gpu --name wm-v33-scale-8gpu
+```
+
+- 路径映射：开发机 `/mnt/data/...` 对应容器 `/mnt/data/users/alex/...`；代码快照 CPFS
+  `/mnt/all/users/alex/vla-wm-code`（容器 `/mnt/data/users/alex/vla-wm-code`）。数据、权重和输出都在
+  CPFS，不需要复制到容器或转 LeRobot。
+- 数据构建已实测：`task9_20hz` 4,454 帧 + `task9_v33_scale` 新 78,000 帧（branch 70,000 + random
+  8,000），新目录 71.6 GB（feature 56.2 GB + raw 15.3 GB）；branch progress `(1000,3,23)` 与
+  random progress `(8000,)` 已用 Yuheng 4B 生成。branch 有效 triplet 20,687/2,300。
+- 实际训练：8 卡 DDP，每卡 batch 48（全局 384）、branch batch 12（全局 96）、30k 步、warmup 500、
+  LR 5e-6/5e-5、source .50/.35/.15、eval 每 1,000 步、save 每 2,500 步、GC freeze。起点仍是
+  `task9_vjepa_value_v32_raw_scratch` best，官方权重路径通过 `--official-ckpt` 指向 CPFS 容器路径。
+- 性能：固定 demo K=6 扫描 B4→B48 吞吐 24.3→230.2 samples/s、步时 1.32→1.67 s、显存 17→105 GB
+  （总 143.8 GB）；B64 达 270 samples/s 但显存 139.5 GB，贴边弃用。完整评测 `val_per_l=32` 在
+  rank0 实测 255 s/次；因此 eval 间隔由计划的 500 改为 1000，若要保持 500 步需额外约 2.1 h。
+- 本次提交：作业 `dlc1qtohzfu528ea`（`wm-v33-scale-8gpu`，2026-12-26 00:18 CST）；首次 step 0 eval 后进入 30k 训练。
+- 输出：`/mnt/data/wm_robust_vla_weights/task9_vjepa_value_v33_scale/`（开发机路径）。日志
+  `dlc_train.log`、每步 `*_train.jsonl`、每 eval `*_val.jsonl`、`gpu_metrics.csv`；checkpoint 为
+  `*_step2500.pt` 等。

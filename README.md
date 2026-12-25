@@ -58,7 +58,7 @@
 3. 准备资产：V-JEPA 2-AC checkpoint、Yuheng-4B、G0.5 AR 20k、task9 20Hz / task9_v31 数据；资产路径与大小见指南中的表格。
 4. 训练/评测：`run/train_task9_vjepa_value_v31.py` → `tools/evaluate_task9_vjepa_value_v31.py` → 启动 G0.5 policy server → `run/run_g05_task9_mpc.py`。
 5. 可选：task9→task0 few-shot、dashboard 重建；命令见指南。
-6. 规模化主线（82,454 帧 / BS16 / 30k 步）：`bash scripts/build_task9_v33_scale_data.sh` → `bash scripts/train_task9_v33_scale.sh`；细节见复现指南 §8。
+6. 规模化主线（82,454 帧 / 30k 步）：`bash scripts/build_task9_v33_scale_data.sh` → `bash scripts/train_task9_v33_scale.sh`（单卡计划 BS16）；**8 卡阿里云 DLC 实际配置**为每卡 batch 48、branch 12、eval 1000，入口见 [`docs/guides/dlc-training/SKILL.md`](docs/guides/dlc-training/SKILL.md)，细节见复现指南 §8。
 
 > 项目名已改为 `vla-wm`，但外部数据/权重目录仍保留历史名 `/mnt/data/wm_robust_vla_data`、`/mnt/data/wm_robust_vla_weights`、`/mnt/data/wm_robust_vla_runs`；代码继续使用这些路径，迁移时可以保留或软链。
 
@@ -67,6 +67,7 @@
 - 代码库导览（建议先读）：[`docs/codebase-overview.md`](docs/codebase-overview.md)
 - 文档索引：[`docs/README.md`](docs/README.md)
 - 规模化训练计划与存储分析：见仪表盘"规模化计划"tab；生成入口是 [`tools/build_scale_plan_section.py`](tools/build_scale_plan_section.py)、[`tools/build_task9_value_v31_dashboard.py`](tools/build_task9_value_v31_dashboard.py)。
+- **DLC 8 卡训练 skill**：[`docs/guides/dlc-training/SKILL.md`](docs/guides/dlc-training/SKILL.md)（CPFS 路径映射、数据准备、StarVLA DLC launcher、提交/监控/续训）；性能报告：[`docs/perf/task9_v33_8gpu_training_2026-12-26.md`](docs/perf/task9_v33_8gpu_training_2026-12-26.md)。
 - 旧的 10 任务 4 fps 缓存已在 2026-12-25 删除（约 20.2 GB）；当前 task9 训练数据（20 Hz 成功 + 反事实分支 + 随机轨迹）约 14.8 GB。v2/v3 旧脚本和旧 viewer 如果仍读取根目录 `features_ext_2ac.npy` / `frames_ext_256.npy` / `meta_arrays.npz`，需要先重新生成这份旧缓存；当前主线 v3.1/v3.2 只读 `task9_20hz/` 与 `task9_v31/`。
 
 ### 外部依赖（重要）

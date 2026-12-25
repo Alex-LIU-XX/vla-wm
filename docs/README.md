@@ -8,6 +8,8 @@
 |---|---|
 | [`codebase-overview.md`](codebase-overview.md) | 代码库导览：主流程、模块边界、外部依赖（GalaxeaVLA / V-JEPA / LIBERO / Yuheng）、迁移清单与已知问题 |
 | [`reproduction.md`](reproduction.md) | 快速复现指南：需要哪些代码库/版本、数据/权重、最短命令、预期指标和踩坑 |
+| [`guides/dlc-training/SKILL.md`](guides/dlc-training/SKILL.md) | **DLC 8 卡训练 skill**：CPFS 路径映射、数据转换、StarVLA DLC launcher、DDP 提交、监控、续训与已知坑 |
+| [`perf/task9_v33_8gpu_training_2026-12-26.md`](perf/task9_v33_8gpu_training_2026-12-26.md) | 8×L20X DLC 训练性能调优：batch 扫描、显存/利用率、阶段计时、GC、eval 开销与最佳配置 |
 | [`../README.md`](../README.md) | 根导航：运行环境、主要入口、外部依赖与迁移检查清单 |
 
 > `results/` 下的 viewer、dashboard 和 rollout 是生成产物，默认不入 git；本索引里指向这些 HTML 的链接在当前机器有效，迁移后需要按对应 `tools/build_*` 脚本重新生成。
