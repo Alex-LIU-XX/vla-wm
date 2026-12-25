@@ -1,0 +1,506 @@
+{
+  "recovery_data": {
+    "episodes": 39,
+    "samples": 3497,
+    "random_episodes": 21,
+    "coverage_episodes": 18,
+    "coverage_tasks": "18/20",
+    "failed_tasks": [
+      611,
+      606
+    ],
+    "config": "configs/data/one_demo_random_full.yaml"
+  },
+  "training": {
+    "model": "FM G0.5 2B, full-parameter",
+    "steps": 1000,
+    "batch_size": 8,
+    "lr": 1e-06,
+    "peak_memory": "36.56 GiB",
+    "time": "~25 min",
+    "seeds_21data": [
+      7,
+      8,
+      9
+    ]
+  },
+  "evaluations": {
+    "fm21_seed7_eval17": {
+      "n": 17,
+      "successes": 17,
+      "rate": 1.0,
+      "fails": [],
+      "categories": {
+        "Robot Initial States": [
+          17,
+          17
+        ]
+      }
+    },
+    "fm21_seed8_eval17": {
+      "n": 17,
+      "successes": 17,
+      "rate": 1.0,
+      "fails": [],
+      "categories": {
+        "Robot Initial States": [
+          17,
+          17
+        ]
+      }
+    },
+    "fm21_seed9_eval17": {
+      "n": 17,
+      "successes": 16,
+      "rate": 0.941,
+      "fails": [
+        601
+      ],
+      "categories": {
+        "Robot Initial States": [
+          16,
+          17
+        ]
+      }
+    },
+    "fm21_seed7_eval37": {
+      "n": 37,
+      "successes": 36,
+      "rate": 0.973,
+      "fails": [
+        613
+      ],
+      "categories": {
+        "Robot Initial States": [
+          36,
+          37
+        ]
+      }
+    },
+    "fm39_seed7_eval37": {
+      "n": 37,
+      "successes": 36,
+      "rate": 0.973,
+      "fails": [
+        613
+      ],
+      "categories": {
+        "Robot Initial States": [
+          36,
+          37
+        ]
+      }
+    },
+    "fm21_seed7_axis35": {
+      "n": 35,
+      "successes": 30,
+      "rate": 0.857,
+      "fails": [
+        1384,
+        1401,
+        1402,
+        1791,
+        1800
+      ],
+      "categories": {
+        "Background Textures": [
+          5,
+          5
+        ],
+        "Robot Initial States": [
+          5,
+          5
+        ],
+        "Camera Viewpoints": [
+          5,
+          5
+        ],
+        "Language Instructions": [
+          2,
+          5
+        ],
+        "Sensor Noise": [
+          3,
+          5
+        ],
+        "Objects Layout": [
+          5,
+          5
+        ],
+        "Light Conditions": [
+          5,
+          5
+        ]
+      }
+    },
+    "fm39_seed7_axis35": {
+      "n": 35,
+      "successes": 32,
+      "rate": 0.914,
+      "fails": [
+        1384,
+        1401,
+        1800
+      ],
+      "categories": {
+        "Background Textures": [
+          5,
+          5
+        ],
+        "Robot Initial States": [
+          5,
+          5
+        ],
+        "Camera Viewpoints": [
+          5,
+          5
+        ],
+        "Language Instructions": [
+          3,
+          5
+        ],
+        "Sensor Noise": [
+          4,
+          5
+        ],
+        "Objects Layout": [
+          5,
+          5
+        ],
+        "Light Conditions": [
+          5,
+          5
+        ]
+      }
+    },
+    "fm39_seed7_unseen132": {
+      "n": 132,
+      "successes": 108,
+      "rate": 0.818,
+      "fails": [
+        1383,
+        1384,
+        1388,
+        1392,
+        1394,
+        1399,
+        1401,
+        1411,
+        1414,
+        1415,
+        1419,
+        1791,
+        1793,
+        1795,
+        1796,
+        1800,
+        1803,
+        1804,
+        1807,
+        1808,
+        1809,
+        1811,
+        1812,
+        2310
+      ],
+      "categories": {
+        "Background Textures": [
+          11,
+          11
+        ],
+        "Camera Viewpoints": [
+          25,
+          25
+        ],
+        "Language Instructions": [
+          14,
+          25
+        ],
+        "Sensor Noise": [
+          13,
+          25
+        ],
+        "Objects Layout": [
+          24,
+          25
+        ],
+        "Light Conditions": [
+          21,
+          21
+        ]
+      }
+    },
+    "base_fm20k_eval37": {
+      "n": 37,
+      "successes": 31,
+      "rate": 0.838,
+      "fails": [
+        579,
+        585,
+        586,
+        593,
+        601,
+        613
+      ],
+      "categories": {
+        "Robot Initial States": [
+          31,
+          37
+        ]
+      }
+    },
+    "base_fm20k_axis35": {
+      "n": 35,
+      "successes": 30,
+      "rate": 0.857,
+      "fails": [
+        1384,
+        1401,
+        1420,
+        1791,
+        1800
+      ],
+      "categories": {
+        "Background Textures": [
+          5,
+          5
+        ],
+        "Robot Initial States": [
+          5,
+          5
+        ],
+        "Camera Viewpoints": [
+          5,
+          5
+        ],
+        "Language Instructions": [
+          2,
+          5
+        ],
+        "Sensor Noise": [
+          3,
+          5
+        ],
+        "Objects Layout": [
+          5,
+          5
+        ],
+        "Light Conditions": [
+          5,
+          5
+        ]
+      }
+    },
+    "base_fm20k_unseen132": {
+      "n": 132,
+      "successes": 96,
+      "rate": 0.727,
+      "fails": [
+        1383,
+        1384,
+        1388,
+        1392,
+        1393,
+        1394,
+        1399,
+        1401,
+        1402,
+        1411,
+        1413,
+        1414,
+        1415,
+        1419,
+        1420,
+        1788,
+        1790,
+        1791,
+        1792,
+        1793,
+        1795,
+        1796,
+        1798,
+        1800,
+        1802,
+        1803,
+        1804,
+        1805,
+        1806,
+        1807,
+        1808,
+        1809,
+        1810,
+        1811,
+        1812,
+        2310
+      ],
+      "categories": {
+        "Background Textures": [
+          11,
+          11
+        ],
+        "Camera Viewpoints": [
+          25,
+          25
+        ],
+        "Language Instructions": [
+          10,
+          25
+        ],
+        "Sensor Noise": [
+          5,
+          25
+        ],
+        "Objects Layout": [
+          24,
+          25
+        ],
+        "Light Conditions": [
+          21,
+          21
+        ]
+      }
+    },
+    "ar_main_unseen132": {
+      "n": 132,
+      "successes": 118,
+      "rate": 0.894,
+      "fails": [
+        1384,
+        1388,
+        1392,
+        1394,
+        1399,
+        1401,
+        1411,
+        1415,
+        1419,
+        1797,
+        1803,
+        1809,
+        2308,
+        2310
+      ],
+      "categories": {
+        "Background Textures": [
+          11,
+          11
+        ],
+        "Camera Viewpoints": [
+          25,
+          25
+        ],
+        "Language Instructions": [
+          16,
+          25
+        ],
+        "Sensor Noise": [
+          22,
+          25
+        ],
+        "Objects Layout": [
+          23,
+          25
+        ],
+        "Light Conditions": [
+          21,
+          21
+        ]
+      }
+    },
+    "base_ar20k": {
+      "n": 37,
+      "successes": 27,
+      "rate": 0.73,
+      "fails": [
+        579,
+        585,
+        586,
+        593,
+        600,
+        601,
+        603,
+        605,
+        606,
+        613
+      ],
+      "categories": {
+        "Robot Initial States": [
+          27,
+          37
+        ]
+      }
+    },
+    "random_all_axis35": {
+      "n": 35,
+      "successes": 31,
+      "rate": 0.886,
+      "fails": [
+        1384,
+        1401,
+        1797,
+        2308
+      ],
+      "categories": {
+        "Background Textures": [
+          5,
+          5
+        ],
+        "Robot Initial States": [
+          5,
+          5
+        ],
+        "Camera Viewpoints": [
+          5,
+          5
+        ],
+        "Language Instructions": [
+          3,
+          5
+        ],
+        "Sensor Noise": [
+          4,
+          5
+        ],
+        "Objects Layout": [
+          4,
+          5
+        ],
+        "Light Conditions": [
+          5,
+          5
+        ]
+      }
+    }
+  },
+  "summary": {
+    "seed17": {
+      "seed7": "17/17",
+      "seed8": "17/17",
+      "seed9": "16/17",
+      "mean": "16.67/17"
+    },
+    "base_fm": {
+      "17": "14/17",
+      "37": "31/37",
+      "35": "30/35",
+      "132": "96/132"
+    },
+    "fm21_seed7": {
+      "17": "17/17",
+      "37": "36/37",
+      "35": "30/35"
+    },
+    "fm39": {
+      "17": "17/17",
+      "37": "36/37",
+      "35": "32/35",
+      "132": "108/132"
+    },
+    "ar_main": {
+      "17": "17/17",
+      "37": "37/37",
+      "35": "31/35",
+      "132": "118/132"
+    }
+  }
+}

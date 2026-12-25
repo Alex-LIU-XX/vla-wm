@@ -1,0 +1,13 @@
+{
+  "checkpoint": "/mnt/data/wm_robust_vla_weights/task9_vjepa_value_v3/task9_vjepa_value_v3_seed0_best.pt",
+  "n": 230,
+  "per_metric": {
+    "match_full": 1.0,
+    "match_dev": 1.0,
+    "match_mean": 1.0,
+    "diag_full": 0.0,
+    "diag_dev": 0.0,
+    "corr_vs_neg_full": 0.2969038159303043,
+    "corr_vs_neg_dev": 0.08850152605091748
+  }
+}
