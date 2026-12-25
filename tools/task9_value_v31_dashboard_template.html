@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task 9 v3.1 · 动作区分度实验仪表盘</title>
+<script src="assets/plotly.min.js"></script>
+<style>
+:root{
+  --bg:#f5f7fb; --card:#fff; --ink:#101828; --muted:#667085; --line:#e4e7ec;
+  --blue:#2563eb; --blue-dark:#1d4ed8; --red:#dc2626; --amber:#d97706; --green:#15803d; --purple:#7c3aed;
+  --shadow:0 10px 30px rgba(16,24,40,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:linear-gradient(180deg,#fbfcfe 0,#f3f6fb 420px,#f8fafc 100%);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1380px;margin:0 auto;padding:28px 24px 60px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:18px}
+.eyebrow{font-size:11px;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:#475467;margin-bottom:8px}
+h1{font-size:clamp(26px,3.2vw,36px);line-height:1.1;letter-spacing:-.03em;margin:0 0 9px}
+.sub{margin:0;color:var(--muted);font-size:13px;max-width:840px}
+.chips{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:560px}
+.chip{display:inline-flex;align-items:baseline;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.82);font-size:11.5px;color:#475467;white-space:nowrap}
+.chip strong{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:6px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin:14px 0 18px;position:sticky;top:10px;z-index:20;backdrop-filter:blur(8px)}
+.tab{appearance:none;border:0;background:transparent;color:#667085;border-radius:11px;padding:9px 15px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.tab:hover{background:#f8fafc;color:#344054}
+.tab.active{background:#101828;color:#fff}
+.panel{display:none}.panel.active{display:block}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:18px}
+.card h2{margin:0 0 4px;font-size:18px;letter-spacing:-.02em}
+.card h3{margin:0 0 6px;font-size:14px;letter-spacing:-.01em}
+.card-sub{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.55}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi .item{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:15px 16px}
+.kpi .label{display:block;font-size:10px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:#98a2b3;margin-bottom:5px}
+.kpi .value{display:block;font-size:27px;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.kpi .hint{display:block;font-size:11px;color:#667085;margin-top:7px}
+.table-wrap{overflow:auto;border:1px solid #eef2f7;border-radius:13px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:9px 10px;border-bottom:1px solid #f1f5f9;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#98a2b3;font-weight:750;background:#fbfcfe;position:sticky;top:0}
+tbody tr:last-child td{border-bottom:none}
+tr.highlight{background:#fff7ed}
+.good{color:#027a48;font-weight:700}.warn{color:#b45309;font-weight:700}.bad{color:#b42318;font-weight:700}
+.note{color:#667085;font-size:11.5px;line-height:1.65;margin-top:10px}
+.tiny{color:#98a2b3;font-size:10.5px;line-height:1.55;margin-top:8px}
+.select{appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 30px 8px 11px;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,#667085 50%),linear-gradient(135deg,#667085 50%,transparent 50%);background-position:calc(100% - 17px) 52%,calc(100% - 12px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;min-width:190px}
+.select.small{min-width:120px}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar .label{font-size:11.5px;color:#667085}
+.figimg{display:block;width:100%;height:auto;border:1px solid #eef2f7;border-radius:12px;background:#fff}
+.model-figure{display:none}.model-figure.active{display:block}
+.plotly-wrap{width:100%;overflow:hidden;border-radius:12px}
+.plotly-wrap .plotly-graph-div{width:100%!important}
+.gallery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.gallery-item{background:#f8fafc;border:1px solid #eef2f7;border-radius:14px;padding:9px}
+.gallery-item img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#fff}
+.gallery-item .cap{font-size:11.5px;font-weight:750;color:#344054;margin-top:8px}
+.gallery-item .sub{font-size:10.5px;color:#98a2b3;margin-top:2px}
+.info-line{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pill{display:inline-flex;align-items:center;gap:5px;background:#f8fafc;border:1px solid #eef2f7;border-radius:999px;padding:6px 10px;font-size:11px;color:#475467}
+.pill strong{color:#101828;font-variant-numeric:tabular-nums}
+.report-list{margin:8px 0 0;padding-left:18px;color:#475467;font-size:12px;line-height:1.9}
+.report-list a{color:var(--blue-dark);text-decoration:none;font-weight:650}
+.report-list a:hover{text-decoration:underline}
+.section-gap{margin-top:16px}
+.figure-cap{font-size:10.5px;color:#98a2b3;margin-top:7px}
+footer{margin-top:26px;color:#98a2b3;font-size:10.5px;line-height:1.7}
+.bar-row{display:grid;grid-template-columns:190px 1fr 88px;gap:10px;align-items:center;margin:7px 0;font-size:11.5px;color:#475467}
+.bar-track{height:14px;background:#eef2f7;border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;border-radius:999px}
+.codeblock{background:#0b1220;color:#e2e8f0;padding:12px 14px;border-radius:12px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.65}
+@media (max-width:1050px){.grid2,.grid3{grid-template-columns:1fr}.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{align-items:flex-start;flex-direction:column}.chips{justify-content:flex-start}.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.wrap{padding:18px 13px 40px}.kpi{grid-template-columns:1fr}.gallery-grid{grid-template-columns:1fr}.tabs{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">LIBERO-Goal · task 9 · v3.1 + v3.2 raw-action + few-shot</div>
+      <h1>动作区分度实验仪表盘</h1>
+      <p class="sub">从 v3 的“动作只改 token-mean”出发，依次加入算法修正（A）、随机机械臂数据（B）、真实反事实分支（C），以及 C2–C6 的 token-deviation 跟踪。B/C/C2–C6 已按修正后的 180° 图像方向重训，本页均为重训结果。所有模型仍是 pure-latent 接口：图像 + state → latent，latent + action → next latent，process 只读 latent。</p>
+    </div>
+    <div class="chips" id="summaryChips">%%KPI_CHIPS%%</div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="overview">总览</button>
+    <button class="tab" data-tab="explainer">指标图解</button>
+    <button class="tab" data-tab="training">训练 / Loss</button>
+    <button class="tab" data-tab="evaluation">评测曲线</button>
+    <button class="tab" data-tab="branch">反事实分支查图</button>
+    <button class="tab" data-tab="data">数据</button>
+    <button class="tab" data-tab="g05">G0.5 打分 / MPC</button>
+    <button class="tab" data-tab="v32">v3.2 raw</button>
+    <button class="tab" data-tab="scratch">raw scratch</button>
+    <button class="tab" data-tab="fewshot">few-shot</button>
+    <button class="tab" data-tab="scale">规模化计划</button>
+  </nav>
+
+  <section class="panel active" id="panel-overview">
+    <div class="kpi">%%KPI_CARDS%%</div>
+    <div class="card">
+      <h2>实验总表</h2>
+      <p class="card-sub">v3 基线对比 v3.1 各实验。branch 指标是验证集 10 个分支点、230 个 (start, L) triplet 的真实反事实目标匹配；random 是 10 条 held-out 随机轨迹。</p>
+      %%OVERVIEW_TABLE%%
+      <p class="note">关键结论：A 证明算法修正能把 state/mean/整体 latent 做出来；B 证明随机数据能覆盖非任务区域；C 证明真实反事实数据能把 full/mean 匹配推到 0.941/0.962；但 token-deviation 仍然很难，C6 的 centered dev adapter 最好到 0.365。完整分析见各报告。</p>
+    </div>
+    <div class="section-gap">%%KEY_FINDINGS%%</div>
+    <div class="card section-gap">
+      <h2>报告与复现</h2>
+      <p class="note" style="margin-bottom:10px"><a href="training_status.html"><strong>世界模型训练现状（单页 HTML）</strong></a> — 训练路线、损失函数、task9 / task0 结果汇总。<br><a href="index.html#scale"><strong>规模化计划与存储分析</strong></a> — 82,454 帧数据规划、BS16 / 30k 步配置、feature/raw 存储拆解。</p>
+      <ul class="report-list">
+        %%REPORT_LINKS%%
+      </ul>
+      <p class="tiny">服务方式：<code>bash scripts/serve_task9_v31_dashboard.sh 8767</code>，然后打开 <code>http://127.0.0.1:8767/</code>。也可以直接双击本目录的 <code>index.html</code>。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-explainer">
+    <div class="card">
+      <h2>branch dev 图解</h2>
+      <p class="card-sub">branch full / mean / dev 都是“三选一准确率”（随机基线 1/3）：full 看完整 latent，mean 看 token-mean，dev 看减去整体后的细节残差。下面用 C6 的真实数据把这件事画出来。</p>
+      <img class="figimg" src="assets/figs/fig_task9_v31_branch_dev_explained.png" alt="branch dev explained">
+      <p class="figure-cap">A：latent = mean + dev 的示意；B：C6 的平均 dev 距离矩阵，蓝框是每行最小（实际 match 逐个 triplet 统计，0.365）；C：C6 的 full/mean/dev 匹配率；D：C/C2/C3/C4/C6 的 branch dev 匹配率。</p>
+    </div>
+    <div class="grid3 section-gap">
+      <div class="card">
+        <h3>1. latent = mean + dev</h3>
+        <p class="card-sub">mean 是 256 个 token 的平均，像“整体趋势”；dev 是每个 token 相对平均的差异，像“局部细节”。full 两者都看。</p>
+      </div>
+      <div class="card">
+        <h3>2. branch dev 怎么算</h3>
+        <p class="card-sub">同一起点有三个动作、三个真实未来，模型也预测三个未来。只比较 dev 部分的 3×3 距离，每行选最近的真实未来；选对的比例就是 match，随机蒙对是 1/3。</p>
+      </div>
+      <div class="card">
+        <h3>3. C6 为什么是 0.365</h3>
+        <p class="card-sub">C6 的 full/mean 已到 0.970/0.978，但 dev 只有 0.365，只比 1/3 高 0.032。C2 把 dev 绝对误差降了，match 只从 0.333 到 0.336：误差变小不等于三个动作能被区分开。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-training">
+    <div class="card">
+      <h2>Demo 验证集：val mean core</h2>
+      <p class="card-sub">A / B / C 使用相同的 loss 权重，可直接比较。C2 之后修改了 dev 权重，val 曲线的数值尺度不再可比，因此这里不放。</p>
+      %%VAL_CORE%%
+    </div>
+    <div class="card section-gap">
+      <h2>真实反事实分支：验证集匹配率</h2>
+      <p class="card-sub">B 只用 branch 做验证不训练；C 之后用 branch 训练。C6 的 centered dev adapter 把 dev match 从 0.344 提到 0.365，full/mean 保持 0.970/0.978。</p>
+      %%BRANCH_TRACK%%
+    </div>
+    <div class="card section-gap">
+      <h2>每个实验的 Loss 曲线</h2>
+      <div class="toolbar">
+        <span class="label">实验</span><select class="select" id="lossSelect">%%LOSS_SELECT_OPTIONS%%</select>
+        <span class="label">左侧：total；右侧：components</span>
+      </div>
+      <div class="grid2">
+        <div><img class="figimg" id="lossTotalImg" alt="loss total"><div class="figure-cap" id="lossTotalCap"></div></div>
+        <div><img class="figimg" id="lossComponentsImg" alt="loss components"><div class="figure-cap" id="lossComponentsCap"></div></div>
+      </div>
+    </div>
+    <div class="card section-gap">
+      <h2>每个实验的 val branch / random 曲线</h2>
+      <div class="toolbar">
+        <span class="label">实验</span><select class="select" id="valDetailSelect">%%VAL_DETAIL_SELECT_OPTIONS%%</select>
+      </div>
+      <div class="grid2">
+        <div><img class="figimg" id="valBranchImg" alt="val branch"><div class="figure-cap">branch full/dev matching + latent L1</div></div>
+        <div><img class="figimg" id="valRandomImg" alt="val random"><div class="figure-cap">held-out random-arm trajectories</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-evaluation">
+    <div class="card">
+      <h2>K=1..6 的未来 progress 与 latent 误差</h2>
+      <p class="card-sub">每个 K 是连续 K 段 L∈{10..32} 的转移；全部合法验证窗口。latent L1 越低越好，虚线为 persistence。</p>
+      %%K_METRICS%%
+    </div>
+    <div class="card section-gap">
+      <h2>held-out 随机机械臂轨迹</h2>
+      <p class="card-sub">10 条未见过的随机轨迹，K=1 的 latent L1 vs L；虚线是 persistence。v3 在随机轨迹上差于 persistence，B/C 之后显著更好。</p>
+      %%RANDOM_FIG%%
+    </div>
+    <div class="card section-gap">
+      <h2>K=1 动作对照：correct / opposite / random</h2>
+      <div class="toolbar">
+        <span class="label">模型</span><select class="select" id="actionSelect">%%ACTION_SELECT_OPTIONS%%</select>
+        <span class="label">L=10..32；负向动作是 -a 或另一个验证窗口的动作块</span>
+      </div>
+      %%ACTION_FIGS%%
+    </div>
+    <div class="card section-gap">
+      <h2>真实反事实分支：按 L 的匹配率与 latent 误差</h2>
+      <div class="toolbar">
+        <span class="label">模型</span><select class="select" id="branchSelect">%%BRANCH_SELECT_OPTIONS%%</select>
+      </div>
+      %%BRANCH_FIGS%%
+    </div>
+  </section>
+
+  <section class="panel" id="panel-branch">
+    <div class="card">
+      <h2>同 start、不同动作的真实未来</h2>
+      <p class="card-sub">验证集 10 个分支点的真实仿真未来。选择分支点和 L 查看 start / correct / opposite / random 四张图；下方是 correct 目标相对 negative 目标的 state 距离（真实数据层面的动作效应）。</p>
+      <div class="toolbar">
+        <span class="label">分支点</span><select class="select" id="galleryPoint">%%GALLERY_OPTIONS%%</select>
+        <span class="label">L</span><select class="select small" id="galleryL"></select>
+      </div>
+      <div class="gallery-grid">
+        <div class="gallery-item"><img id="galleryStart" alt="start"><div class="cap">start</div><div class="sub">当前状态</div></div>
+        <div class="gallery-item"><img id="galleryCorrect" alt="correct"><div class="cap">correct future</div><div class="sub">执行 demo 动作</div></div>
+        <div class="gallery-item"><img id="galleryOpposite" alt="opposite"><div class="cap">opposite future</div><div class="sub">执行 -a</div></div>
+        <div class="gallery-item"><img id="galleryRandom" alt="random"><div class="cap">random future</div><div class="sub">执行另一条 episode 的动作块</div></div>
+      </div>
+      <div class="info-line" id="galleryInfo"></div>
+      <p class="note" id="galleryNote"></p>
+    </div>
+    <div class="card section-gap">
+      <h2>真实 target latent 的动作效应</h2>
+      <p class="card-sub">用共享 encoder 编码真实 future latent 后，correct 与 negative 的距离；full 差异随 L 增长，token-deviation 差异稳定在约 0.087。</p>
+      <img class="figimg" src="assets/figs/fig_task9_v31_true_latent_action_effect.png" alt="true latent action effect">
+    </div>
+  </section>
+
+  <section class="panel" id="panel-data">
+    <div class="card">
+      <h2>方向修正</h2>
+      <p class="card-sub">robosuite 的 <code>agentview_image</code> 与原始 LIBERO demo 视频相差 180°（上下 + 左右）。发现后已对采集脚本加 <code>img[::-1, ::-1]</code>，并把已采集的 4,000 帧随机轨迹 + 7,000 帧反事实分支全部旋转 180°、重新提取 VJEPA 特征；B/C 及后续实验均已用修正方向重跑。</p>
+      <img class="figimg" src="assets/figs/fig_task9_v31_orientation_fix.png" alt="orientation fix">
+      <p class="figure-cap">左：raw agentview_image（180° rotated）；中：corrected rot180；右：original demo video。ep428，branch b=23 的 start 帧。</p>
+    </div>
+    <div class="card section-gap">
+      <h2>数据集概览</h2>
+      %%DATA_STATS_TABLE%%
+      <p class="note">随机机械臂：50 条 × 80 步 = 4,000 帧；反事实分支：50 条 demo × 2 个分支点，同一 start 下 correct / opposite / random，L=10..32 每一步都记录，共 7,000 帧。demo 用 no-op 后对齐的 LIBERO 原始初始状态回放，前 20 步平均 state MAE 约 0.0012。</p>
+    </div>
+    <div class="card section-gap">
+      <h2>状态覆盖：45 demos vs 50 random</h2>
+      <img class="figimg" src="assets/figs/fig_task9_v31_data_coverage.png" alt="data coverage">
+    </div>
+    <div class="card section-gap">
+      <h2>分支在 state 层面确实分叉</h2>
+      <div class="grid2">
+        <div><img class="figimg" src="assets/figs/fig_task9_v31_branch_divergence.png" alt="branch divergence"></div>
+        <div><img class="figimg" src="assets/figs/fig_task9_v31_branch_example.png" alt="branch example"></div>
+      </div>
+      <p class="note">左侧：correct 与 negative 的 state 距离随 L 增长；右侧：ep428 的一个真实分支示例（start、correct、opposite、random 的 L=32 未来）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-g05">
+    <div class="card">
+      <h2>G0.5 动作打分 pilot</h2>
+      <p class="card-sub">从 G0.5 AR 20k 的 3 条 task9 轨迹中取 10 个中间状态（同一条 rollout 的第 t 步）。每个点把 G0.5 原始动作为 correct，另由我们构造 opposite（7D 动作逐元素取反）和 random（另一条轨迹的 10 步动作块）；真实标签是仿真器炉灶 knob 的 qpos。</p>
+      <img class="figimg" src="assets/figs/fig_task9_g05_action_scoring.png" alt="G0.5 action scoring">
+      <p class="figure-cap">A：真实最优动作 Top-1；C2/C4/C6 均为 7/8，A 为 2/8。B：两两排序；C2/C4/C6 为 21/23，A 为 12/23。C：C2 的预测 Δp 与真实 Δqpos 散点，Spearman Δp = 0.64。</p>
+      <p class="note"><strong>注意</strong>：G0.5 只产生 correct 这一条；opposite/random 是为了反事实评估由我们构造的，不是 G0.5 采样出来的。“同一个分支起点”指同一次 rollout 的同一个中间状态（同一图像、机器人 state、炉灶 qpos），不是任务的原始初始状态。</p>
+    </div>
+    <div class="card section-gap">
+      <h2>结果表（8 个有真实进展差异的分支点）</h2>
+      <div class="table-wrap"><table><thead><tr><th>模型</th><th>Top-1 true-best</th><th>Pairwise</th><th>Spearman Δp</th></tr></thead><tbody>
+        <tr><td>A</td><td>0.250</td><td>0.522</td><td>0.120</td></tr>
+        <tr class="highlight"><td><strong>C2</strong></td><td><strong>0.875</strong></td><td><strong>0.913</strong></td><td>0.640</td></tr>
+        <tr><td>C4</td><td>0.875</td><td>0.913</td><td>0.638</td></tr>
+        <tr><td>C6</td><td>0.875</td><td>0.913</td><td>0.644</td></tr>
+      </tbody></table></div>
+      <p class="note"><strong>结论</strong>：在 action state-delta 对齐的 oracle 设定下，C2 可以给 G0.5 的候选动作排序（Top-1 7/8、Pairwise 21/23、Spearman 0.64），A 接近随机。限制：这里使用的是分支真实 states 导出的 state-delta，不是 G0.5 原始 OSC 指令；raw action 接口、counterfactual 分支的控制器历史、样本量都还需要后续实验。</p>
+    </div>
+    <div class="card section-gap">
+      <h2>后续：raw action 直接输入 vs 学习到的 adapter</h2>
+      <img class="figimg" src="assets/figs/fig_task9_g05_action_interface.png" alt="G0.5 action interface">
+      <p class="figure-cap">C2 的 8 个有信息分支点：oracle state-delta、raw G0.5 action、demo delta adapter、G0.5 LOO delta adapter 的 Top-1、Pairwise 与 Spearman Δp。</p>
+      <p class="note"><strong>后续结论</strong>：监督训练的 raw→state-delta adapter 在 G0.5 counterfactual 分支上失败；但 raw G0.5 动作直接输入（按 demo raw 统计归一化）可以保留排序能力：C2 Top-1 5/8、Pairwise 19/23、Spearman 0.646，接近 oracle 的 7/8、21/23、0.640。因此 action adapter 不再是前置阻塞项；下一步是闭环 MPC。</p>
+    </div>
+    <div class="card section-gap">
+      <h2>闭环 MPC：C2 过程分数 vs G0.5 baseline vs 固定候选</h2>
+      <p class="card-sub">在 base LIBERO task9 的 3 个初始状态（45/46/47）上闭环执行。每个决策点把 G0.5 的 10 步 chunk 变成 5 个局部变体（原动作；xyz×0.85/1.15；旋转×0.85/1.15），C2 用 raw action 打 <code>value_next</code>，执行 top-1。</p>
+      <img class="figimg" src="assets/figs/fig_task9_g05_mpc.png" alt="G0.5 closed-loop MPC">
+      <p class="figure-cap">上排：三个初始状态的炉灶旋钮 qpos 曲线，阈值 0.5。下排：成功步数、平均步数、C2 在 MPC 中的候选选择。所有方法均 3/3 成功。</p>
+      <div class="table-wrap"><table><thead><tr><th>方法</th><th>45</th><th>46</th><th>47</th><th>平均</th></tr></thead><tbody>
+        <tr><td>G0.5 baseline</td><td>106</td><td>150</td><td>110</td><td>122.0</td></tr>
+        <tr><td>C2 MPC</td><td><strong>97</strong></td><td>140</td><td>103</td><td>113.3</td></tr>
+        <tr><td>固定候选 2（xyz×1.15）</td><td>97</td><td>171</td><td>103</td><td>123.7</td></tr>
+        <tr class="highlight"><td>固定候选 4（rot×1.15）</td><td>100</td><td><strong>110</strong></td><td><strong>90</strong></td><td><strong>100.0</strong></td></tr>
+      </tbody></table></div>
+      <p class="note"><strong>结论</strong>：C2 MPC 比 baseline 平均少 8.7 步（−7.1%），但固定候选 2 已经复现了 45/47 的 97/103 步；固定候选 4 平均 100.0 步，比 MPC 还快 13.3 步。C2 在 35 次决策中 30 次选候选 2、5 次选候选 4；它在 46 卡住后改选候选 4，把 171 步拉回 140 步——世界模型有“改选”信号，但多数提升来自动作放大候选本身。<a href="reports/Task9_G05_闭环MPC实验.md">完整报告</a>。</p>
+    </div>
+    <div class="card section-gap">
+      <h2>过程分数曲线：为什么“改选”来得很晚</h2>
+      <img class="figimg" src="assets/figs/fig_task9_g05_mpc_scores.png" alt="G0.5 MPC score curves">
+      <p class="figure-cap">每个决策点的 5 个候选 C2 <code>value_next</code>，星号是被选中的候选。候选曲线几乎重合：最大-次大分差中位数仅 0.0062，21/35 次小于 0.01。</p>
+      <p class="note">在 46 上，候选 4 相对候选 2 的分数在第 0–90 步一直为负，到第 100 步才转正；但固定候选 4 从第 0 步就更快。当前 <code>value_next</code> 更像“局部方向/进展信号”，还不能稳定排序同方向、不同幅度的动作；在把它用于 RL 过程奖励之前，需要先做闭环动作排序的校准。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-v32">
+    <div class="card">
+      <h2>v3.2 raw-action：从 oracle 诊断转向可部署 raw 输入训练</h2>
+      <p class="card-sub">v3.1 训练使用由真实状态反算的 state-delta；部署时只有 G0.5 的 raw 7D OSC 动作。v3.2 把 demo、random、反事实分支全部改成 raw OSC action，训练和推理都不使用 oracle state-delta。本版从 C2 微调 1000 步，仍有 state-delta 初始化先验。</p>
+      <img class="figimg" src="assets/figs/fig_task9_v32_raw_ranking.png" alt="v3.2 raw ranking">
+      <p class="figure-cap">G0.5 8 个分支点上的 raw-action 排序。C2 是 state-delta 预训练模型的 raw 零样本推理；v3.2 是 raw 训练后的 checkpoint。</p>
+      <div class="table-wrap"><table><thead><tr><th>检查点</th><th>Top-1</th><th>Pairwise</th><th>Spearman Δp</th></tr></thead><tbody>
+        <tr><td>C2（state-δ 预训练，raw 推理）</td><td>5/8</td><td>19/23</td><td><strong>0.646</strong></td></tr>
+        <tr><td>v3.2 raw last</td><td>5/8</td><td>19/23</td><td>0.549</td></tr>
+        <tr><td>v3.2 raw best core</td><td>5/8</td><td>19/23</td><td>0.548</td></tr>
+        <tr class="highlight"><td>v3.2 raw best branch</td><td>5/8</td><td>19/23</td><td>0.584</td></tr>
+      </tbody></table></div>
+      <p class="note"><strong>结论</strong>：raw-action 训练可行、接口可部署；Top-1 / Pairwise 保持，但 Spearman 没有提升。源域 raw 微调还没有解决 G0.5 的细粒度动作排序。下一步是 raw-from-scratch、直接优化动作排序、扩充 G0.5 分支数据。<a href="reports/Task9_VJEPA_AR_Value_v32_raw_action实验.md">完整报告</a>。</p>
+    </div>
+    <div class="card section-gap">
+      <h2>训练曲线</h2>
+      <img class="figimg" src="assets/figs/fig_task9_v32_raw_action_loss_total.png" alt="v3.2 raw loss">
+      <div class="grid2 section-gap">
+        <div><img class="figimg" src="assets/figs/fig_task9_v32_raw_action_loss_components.png" alt="v3.2 raw loss components"></div>
+        <div><img class="figimg" src="assets/figs/fig_task9_v32_raw_action_val_branch.png" alt="v3.2 raw branch"></div>
+      </div>
+      <p class="note">val mean core 0.702→0.554，val total 0.780→0.615；800 步后基本平台。raw model 的 branch full 0.822，低于 C2 的 0.957：raw OSC 指令比 state-delta 更难精确预测未来 latent。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-scratch">
+    <div class="card">
+      <h2>raw-from-scratch：从官方 V-JEPA 权重开始，只用 raw action 训练</h2>
+      <p class="card-sub">不加载 v3 / C2 的 task9 state-delta 权重，随机初始化 task9 heads，动作输入全部是 raw OSC；训练 3000 步。</p>
+      <img class="figimg" src="assets/figs/fig_task9_v32_raw_scratch_ranking.png" alt="raw scratch ranking">
+      <div class="table-wrap"><table><thead><tr><th>模型</th><th>Top-1</th><th>Pairwise</th><th>Spearman</th></tr></thead><tbody>
+        <tr><td>C2 (state-δ ckpt)</td><td>5/8</td><td>19/23</td><td>0.646</td></tr>
+        <tr><td>raw fine-tune</td><td>5/8</td><td>19/23</td><td>0.584</td></tr>
+        <tr class="highlight"><td>raw from scratch</td><td>5/8</td><td>19/23</td><td>0.598</td></tr>
+      </tbody></table></div>
+      <p class="note">粗排序保持；Spearman 0.598 略高于 raw 微调（0.584），仍低于 C2（0.646）。</p>
+    </div>
+    <div class="card section-gap">
+      <h2>task9 闭环 MPC</h2>
+      <img class="figimg" src="assets/figs/fig_task9_v32_raw_scratch_mpc.png" alt="raw scratch MPC">
+      <div class="table-wrap"><table><thead><tr><th>方法</th><th>45</th><th>46</th><th>47</th><th>平均</th></tr></thead><tbody>
+        <tr><td>G0.5 baseline</td><td>106</td><td>150</td><td>110</td><td>122.0</td></tr>
+        <tr><td>C2 state-δ MPC</td><td>97</td><td>140</td><td>103</td><td>113.3</td></tr>
+        <tr><td>raw fine-tune MPC</td><td>97</td><td>126</td><td>103</td><td>108.7</td></tr>
+        <tr class="highlight"><td>raw from-scratch MPC</td><td>106</td><td>119</td><td>104</td><td>109.7</td></tr>
+      </tbody></table></div>
+      <p class="note"><strong>结论</strong>：raw-from-scratch 平均 109.7 步，比 C2 少 3.7 步、比 baseline 少 12.3 步，与 raw 微调版只差 1.0 步；全部 3/3 成功。val branch full 0.703，低于 C2 的 0.957，说明控制选择好于 latent 预测指标。<a href="reports/Task9_VJEPA_AR_Value_v32_raw_scratch实验.md">完整报告</a>。</p>
+    </div>
+    <div class="card section-gap">
+      <h2>训练曲线</h2>
+      <img class="figimg" src="assets/figs/fig_task9_v32_raw_scratch_loss_total.png" alt="raw scratch loss">
+      <img class="figimg section-gap" src="assets/figs/fig_task9_v32_raw_scratch_loss_components.png" alt="raw scratch loss components">
+      <img class="figimg section-gap" src="assets/figs/fig_task9_v32_raw_scratch_val_branch.png" alt="raw scratch branch">
+      <p class="note">val mean core 1.854→0.681；branch full 0.419→0.703；3000 步仍未达到 C2 的 latent 预测水平，但闭环动作选择已可用。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-fewshot">
+    <div class="card">
+      <h2>跨任务 few-shot：task9 → task0 开抽屉 → 优化 G0.5（含 Yuheng progress 修正）</h2>
+      <p class="card-sub">最终目标的第一次最小验证：任务 A（turn on the stove）训练 v3.2 raw 世界模型；任务 B（open the middle drawer）只用 3 条 G0.5 轨迹微调 400 步；在 7 个 held-out 初始状态上用 5 候选 MPC 优化 G0.5。</p>
+      <img class="figimg" src="assets/figs/fig_task9_task0_fewshot_expanded.png" alt="task0 few-shot expanded">
+      <p class="figure-cap">7 个 held-out 状态的控制步、平均步数和 3 个代表状态的抽屉开度曲线。所有方法 7/7 成功。</p>
+      <div class="table-wrap"><table><thead><tr><th>方法</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>平均</th></tr></thead><tbody>
+        <tr><td>G0.5 baseline</td><td>140</td><td>123</td><td>122</td><td>197</td><td>121</td><td>128</td><td>126</td><td>136.7</td></tr>
+        <tr><td>task9 v3.2 raw zero-shot</td><td>132</td><td>150</td><td>124</td><td>139</td><td>120</td><td>133</td><td>121</td><td>131.3</td></tr>
+        <tr><td>C2-chain → task0 few-shot（qpos 标签）</td><td>126</td><td>116</td><td>133</td><td>139</td><td>122</td><td>127</td><td>133</td><td>128.0</td></tr>
+        <tr><td>raw scratch → task0（qpos 标签，旧消融）</td><td>130</td><td>121</td><td>134</td><td>124</td><td>128</td><td>123</td><td>132</td><td>127.4</td></tr>
+        <tr class="highlight"><td>raw scratch → task0（Yuheng progress）</td><td>130</td><td>125</td><td>121</td><td>143</td><td>124</td><td>130</td><td>122</td><td><strong>127.9</strong></td></tr>
+      </tbody></table></div>
+      <p class="note"><strong>结论</strong>：Yuheng progress few-shot 平均 127.9，与旧 qpos 标签的 127.4 基本持平，没有闭环提升；但进度头相对 Yuheng 真值的 Spearman 从 0.582 提升到 0.846、MAE 0.286→0.155，p 范围也从 0.078 提升到 0.535。校准变好不等于 MPC 选动作更好。旧 qpos 结果保留为消融。<a href="reports/Task9_VJEPA_AR_Value_v32_task0_yuheng_progress实验.md">Yuheng 修正报告</a> · <a href="reports/Task9_VJEPA_AR_Value_v32_task0_fewshot实验.md">旧 few-shot 报告</a>。</p>
+      <div class="section-gap">
+        <img class="figimg" src="assets/figs/fig_task9_task0_progress_yuheng.png" alt="task0 Yuheng progress comparison">
+        <p class="figure-cap">LIBERO task0 demo 参考帧生成 Yuheng dense progress；右侧为 held-out init 3 上两种 few-shot 模型的 p 与 Yuheng 真值对比。</p>
+      </div>
+    </div>
+    <div class="card section-gap">
+      <h2>few-shot 训练曲线：两种底座</h2>
+      <h3>C2-chain 底座</h3>
+      <img class="figimg" src="assets/figs/fig_task9_task0_fewshot_loss_total.png" alt="task0 few-shot C2-chain loss">
+      <img class="figimg section-gap" src="assets/figs/fig_task9_task0_fewshot_loss_components.png" alt="task0 few-shot C2-chain loss components">
+      <p class="note">C2-chain 底座微调：400 步后 val mean core 0.452→0.334，val 仍在下降；3 条轨迹尚未收敛。进度头 MAE 0.076、Spearman 0.526，但 p 范围只有约 0.05。</p>
+      <h3 class="section-gap">raw-from-scratch 底座</h3>
+      <img class="figimg" src="assets/figs/fig_task9_task0_fewshot_scratch_loss_total.png" alt="task0 few-shot raw-scratch loss">
+      <img class="figimg section-gap" src="assets/figs/fig_task9_task0_fewshot_scratch_loss_components.png" alt="task0 few-shot raw-scratch loss components">
+      <p class="note">raw-scratch 底座微调：val mean total 1.639→0.640，val mean core 1.502→0.562；200 步后基本平台，loss 高于 C2-chain 底座，但闭环平均步数略好（127.4 vs 128.0）。</p>
+      <h3>Yuheng progress 底座</h3>
+      <img class="figimg" src="assets/figs/fig_task9_task0_fewshot_yuheng_loss_total.png" alt="task0 Yuheng few-shot loss">
+      <img class="figimg section-gap" src="assets/figs/fig_task9_task0_fewshot_yuheng_loss_components.png" alt="task0 Yuheng few-shot loss components">
+      <p class="note">Yuheng progress 标签下的 raw-scratch few-shot：val mean core 1.518→1.366；由于 progress 目标是 Yuheng 稠密值，loss 数值比 qpos 版本高。进度头 Spearman 0.846、p 范围 0.535；闭环 127.9，与 qpos 版 127.4 基本持平。</p>
+      <h3>每条曲线含义</h3>
+      <div class="table-wrap"><table><thead><tr><th>曲线</th><th>是什么</th><th>怎么读</th></tr></thead><tbody>
+        <tr><td><code>train demo</code></td><td>task0 3 条训练轨迹上的 total loss，50 步滚动平均</td><td>下降表示模型在拟合 task0；这里只有 demo 线，因为 few-shot 没有用 random-arm / 真实分支数据</td></tr>
+        <tr><td><code>val mean total</code></td><td>held-out init 3/4 上 K=0..6 的平均 total loss</td><td>整体验证误差，包含 latent、progress、rank、state 等所有项</td></tr>
+        <tr><td><code>val mean core</code></td><td>held-out 上的核心 loss：latent + 5×(value + reward + cum)</td><td>更接近“世界模型/进度头”本身；通常比 total 低</td></tr>
+        <tr><td><code>latent</code></td><td>预测未来 latent 与真实未来图像+state 编码 latent 的加权 L1</td><td>表示动作→未来表征的预测误差；不是直接的动作排序指标</td></tr>
+        <tr><td><code>value</code></td><td>当前/未来 progress 的绝对预测误差</td><td>快速下降说明进度头在拟合 task0；低 loss 也可能是把多数帧都预测成接近 0</td></tr>
+        <tr><td><code>reward</code></td><td>一步动作带来的 progress 增量预测误差</td><td>看动作是否能解释进度变化</td></tr>
+        <tr><td><code>cum</code></td><td>从起点开始的累计 progress 变化误差</td><td>看一段动作之后的累计进展预测</td></tr>
+        <tr><td><code>rank</code></td><td>correct 与 synthetic opposite/random 的 latent 排序 hinge loss</td><td>排的是“预测 latent 更像不像 correct”，不是 G0.5 候选的真实 qpos 排序</td></tr>
+        <tr><td><code>rank_dev</code></td><td>rank 在 token-deviation 空间上的版本</td><td>看模型是否学会局部 token 残差的方向</td></tr>
+        <tr><td><code>state</code></td><td>预测 latent 读回 7D 机器人 state 的误差</td><td>不是炉灶/抽屉 qpos；是机器人末端和 gripper 状态</td></tr>
+      </tbody></table></div>
+      <p class="note">total loss 的权重结构：<code>latent + 5×(value + reward + cum) + rank + 2×rank_dev + 0.5×state</code>。loss 下降只说明拟合变好，不等于闭环动作选择变好；上面的 7 状态 MPC 才是控制效果的验证。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-scale">
+    %%SCALE_PLAN%%
+  </section>
+
+  <footer>
+    <p>生成脚本：<code>tools/build_task9_value_v31_dashboard.py</code> · 数据：<code>/mnt/data/wm_robust_vla_data/jepa_ac/task9_v31</code> · 结果：<code>results/task9_value_v31</code>。全部报告为 Markdown，无 PDF。</p>
+  </footer>
+</div>
+
+<script>
+const LOSS_IMAGES = %%LOSS_JSON%%;
+const VAL_DETAIL_IMAGES = %%VAL_DETAIL_JSON%%;
+const GALLERY = %%GALLERY_JSON%%;
+const TRUE_LATENT = %%TRUE_LATENT_JSON%%;
+
+function activateTab(id){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active', b.dataset.tab===id));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active', p.id===('panel-'+id)));
+  setTimeout(()=>{
+    document.querySelectorAll('#panel-'+id+' .js-plotly-plot').forEach(el=>{ try{ Plotly.Plots.resize(el); }catch(e){} });
+  }, 60);
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>activateTab(b.dataset.tab)));
+
+function setLoss(){
+  const key = document.getElementById('lossSelect').value;
+  const rec = LOSS_IMAGES[key];
+  if(!rec) return;
+  document.getElementById('lossTotalImg').src = rec.total;
+  document.getElementById('lossComponentsImg').src = rec.components;
+  document.getElementById('lossTotalCap').textContent = rec.label + ' · total loss';
+  document.getElementById('lossComponentsCap').textContent = rec.label + ' · loss components';
+}
+document.getElementById('lossSelect').addEventListener('change', setLoss);
+function setValDetail(){
+  const key = document.getElementById('valDetailSelect').value;
+  const rec = VAL_DETAIL_IMAGES[key];
+  if(!rec) return;
+  document.getElementById('valBranchImg').src = rec.branch;
+  document.getElementById('valRandomImg').src = rec.random;
+}
+document.getElementById('valDetailSelect').addEventListener('change', setValDetail);
+
+function setModelFigure(selectId, figureClass){
+  const key = document.getElementById(selectId).value;
+  document.querySelectorAll('.'+figureClass).forEach(el=>el.classList.toggle('active', el.dataset.model===key));
+  const el = document.querySelector('.'+figureClass+'.active .js-plotly-plot');
+  if(el){ try{ Plotly.Plots.resize(el); }catch(e){} }
+}
+document.getElementById('actionSelect').addEventListener('change',()=>setModelFigure('actionSelect','action-figure'));
+document.getElementById('branchSelect').addEventListener('change',()=>setModelFigure('branchSelect','branch-figure'));
+
+function fillGalleryL(){
+  const pointKey = document.getElementById('galleryPoint').value;
+  const rec = GALLERY[pointKey];
+  if(!rec) return;
+  const sel = document.getElementById('galleryL');
+  const cur = sel.value;
+  sel.innerHTML = '';
+  rec.Ls.forEach(L=>{
+    const o=document.createElement('option'); o.value=L; o.textContent='L='+L; sel.appendChild(o);
+  });
+  if(rec.Ls.includes(Number(cur))) sel.value=cur; else sel.value=rec.Ls[0];
+  updateGallery();
+}
+function updateGallery(){
+  const pointKey = document.getElementById('galleryPoint').value;
+  const L = String(document.getElementById('galleryL').value);
+  const rec = GALLERY[pointKey]; if(!rec) return;
+  const item = rec.L[L]; if(!item) return;
+  document.getElementById('galleryStart').src = item.start;
+  document.getElementById('galleryCorrect').src = item.correct;
+  document.getElementById('galleryOpposite').src = item.opposite;
+  document.getElementById('galleryRandom').src = item.random;
+  const d = item.dist || {};
+  const info = document.getElementById('galleryInfo');
+  info.innerHTML = '';
+  [
+    ['opposite EEF 距离', (d.opposite?.pos ?? 0).toFixed(3)+' m'],
+    ['opposite 姿态角差', (d.opposite?.ori ?? 0).toFixed(3)+' rad'],
+    ['opposite gripper 差', (d.opposite?.grip ?? 0).toFixed(3)],
+    ['random EEF 距离', (d.random?.pos ?? 0).toFixed(3)+' m'],
+    ['random 姿态角差', (d.random?.ori ?? 0).toFixed(3)+' rad'],
+    ['random gripper 差', (d.random?.grip ?? 0).toFixed(3)]
+  ].forEach(([k,v])=>{
+    const s=document.createElement('span'); s.className='pill'; s.innerHTML=k+' <strong>'+v+'</strong>'; info.appendChild(s);
+  });
+  const tl = TRUE_LATENT[L];
+  const note = document.getElementById('galleryNote');
+  if(tl){
+    note.textContent = '验证集平均真实 target latent L1（correct vs negative，L='+L+'）：full='+tl.full.toFixed(3)+'，mean='+tl.mean.toFixed(3)+'，token-dev='+tl.dev.toFixed(3)+'。';
+  }else{
+    note.textContent = '真实数据层面的动作效应；聚合 latent 曲线见上方。';
+  }
+}
+document.getElementById('galleryPoint').addEventListener('change', fillGalleryL);
+document.getElementById('galleryL').addEventListener('change', updateGallery);
+
+setLoss(); setValDetail(); fillGalleryL();
+if(location.hash){ const hid=decodeURIComponent(location.hash.slice(1)); if(document.getElementById('panel-'+hid)) activateTab(hid); }
+window.addEventListener('hashchange',()=>{ const hid=decodeURIComponent(location.hash.slice(1)); if(document.getElementById('panel-'+hid)) activateTab(hid); });
+document.querySelectorAll('.model-figure.active').forEach(el=>{ const p=el.querySelector('.js-plotly-plot'); if(p){try{Plotly.Plots.resize(p);}catch(e){}} });
+window.addEventListener('resize',()=>{ document.querySelectorAll('.panel.active .js-plotly-plot').forEach(el=>{try{Plotly.Plots.resize(el);}catch(e){}}); });
+</script>
+</body>
+</html>

@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yuheng 奖励打分可视化 · LIBERO-Goal task 9</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#ffffff; --ink:#101828; --muted:#667085; --line:#e4e7ec;
+  --blue:#2563eb; --blue-dark:#1d4ed8; --red:#dc2626; --amber:#d97706;
+  --shadow:0 12px 34px rgba(16,24,40,.075);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--ink); background:linear-gradient(180deg,#fbfcfe 0,#f3f6fb 420px,#f8fafc 100%);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  line-height:1.5; -webkit-font-smoothing:antialiased;
+}
+a{color:var(--blue-dark); text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1280px;margin:0 auto;padding:30px 24px 60px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:16px}
+.eyebrow{font-size:11px;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:#475467;margin-bottom:8px}
+h1{font-size:clamp(25px,3vw,33px);line-height:1.15;letter-spacing:-.025em;margin:0 0 8px}
+.sub{margin:0;color:var(--muted);font-size:13px;max-width:780px}
+.chips{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:570px}
+.chip{display:inline-flex;align-items:baseline;gap:6px;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.75);font-size:11.5px;color:#475467;white-space:nowrap}
+.chip strong{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.chip.amber{border-color:#fde68a;background:#fffbeb;color:#92400e}
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:16px 0 10px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
+.btn{appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,transform .05s}
+.btn:hover{background:#f8fafc;border-color:#cbd5e1}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.primary:hover{background:#263244}
+.btn.ref{border-color:#fcd34d;background:#fffbeb;color:#92400e}
+.btn.ref:hover{background:#fef3c7}
+.select{appearance:none;min-width:245px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 30px 8px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,#667085 50%),linear-gradient(135deg,#667085 50%,transparent 50%);background-position:calc(100% - 17px) 52%,calc(100% - 12px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.toolbar .spacer{flex:1}
+.toolbar-right{color:#98a2b3;font-size:11px;white-space:nowrap}
+.role-banner{font-size:12.5px;border:1px solid;border-radius:12px;padding:10px 13px;margin:10px 0 14px;line-height:1.45}
+.role-banner.ref{background:#fffbeb;border-color:#fde68a;color:#92400e}
+.role-banner.query{background:#eff6ff;border-color:#dbeafe;color:#1e40af}
+.role-banner strong{font-weight:750}
+.stage{display:grid;grid-template-columns:minmax(0,.94fr) minmax(340px,1.06fr);gap:18px;align-items:start;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.video-card{padding:12px}
+.video-wrap{position:relative;aspect-ratio:1/1;max-width:430px;margin:0 auto;background:#0b1220;border-radius:13px;overflow:hidden}
+.video-wrap video{width:100%;height:100%;display:block;object-fit:contain;background:#0b1220;cursor:pointer}
+.video-gradient{position:absolute;left:0;right:0;bottom:0;height:44%;background:linear-gradient(180deg,rgba(2,6,23,0),rgba(2,6,23,.82));pointer-events:none}
+.video-top{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+.vbadge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.9);color:#344054;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.vbadge.reference{background:#fef3c7;color:#92400e}
+.vbadge.query{background:#dbeafe;color:#1e40af}
+.vbadge.dark{background:rgba(15,23,42,.66);color:#fff}
+.video-bottom{position:absolute;left:14px;right:14px;bottom:13px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none}
+.score-label{display:block;font-size:10px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.7);margin-bottom:2px}
+.score-value{font-size:clamp(30px,4vw,40px);line-height:1;letter-spacing:-.04em;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.score-right{text-align:right}
+.success-chip{display:inline-flex;align-items:center;gap:6px;margin-top:7px;padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:11px;font-weight:650;backdrop-filter:blur(5px)}
+.success-chip.on{background:#dc2626;color:#fff}
+.video-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:11px 3px 1px}
+.video-controls .time{margin-left:auto;color:#667085;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctl{display:inline-flex;align-items:center;gap:7px;color:#475467;font-size:12px}
+.ctl select{width:auto;min-width:0;padding:6px 25px 6px 9px;font-size:12px}
+.check{display:inline-flex;align-items:center;gap:5px;color:#475467;font-size:12px;cursor:pointer}
+.check input{accent-color:var(--blue)}
+.side{display:grid;gap:14px}
+.side .card{padding:16px 16px 15px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:5px}
+.card-head h2,.side h2{margin:0;font-size:15px;letter-spacing:-.01em}
+.side-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.side-title h2{font-size:19px;letter-spacing:-.02em}
+.pill{display:inline-flex;align-items:center;border-radius:999px;padding:3px 8px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.pill.reference{background:#fef3c7;color:#92400e}
+.pill.query{background:#dbeafe;color:#1e40af}
+.side-sub{margin:0 0 13px;color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:#f8fafc;border:1px solid #eef2f7;border-radius:11px;padding:9px 10px;min-height:54px}
+.stat .k{display:block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#98a2b3;margin-bottom:3px}
+.stat .v{display:block;font-size:13px;font-weight:750;color:#344054;font-variant-numeric:tabular-nums}
+.note{margin:5px 0 12px;color:#667085;font-size:11.5px;line-height:1.55}
+.ref-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.ref-thumb{appearance:none;border:1px solid #eef2f7;background:#f8fafc;border-radius:11px;padding:5px;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .05s;font:inherit}
+.ref-thumb:hover{border-color:#fcd34d;box-shadow:0 4px 12px rgba(245,158,11,.12)}
+.ref-thumb:active{transform:translateY(1px)}
+.ref-thumb.active{border-color:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.18)}
+.ref-thumb img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:7px;background:#e5e7eb}
+.ref-label{display:block;font-size:10.5px;font-weight:750;color:#344054;margin-top:4px}
+.ref-out{display:block;font-size:8.5px;color:#98a2b3;line-height:1.2;margin-top:1px;font-variant-numeric:tabular-nums}
+.tiny{margin:11px 0 0;font-size:10.5px;color:#98a2b3;line-height:1.45}
+.chart-card{margin-top:18px;padding:17px 18px 13px}
+.chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.chart-head h2{margin:0 0 4px;font-size:18px;letter-spacing:-.02em}
+.chart-sub{margin:0;font-size:11.5px;color:var(--muted)}
+.legend{display:flex;gap:13px;flex-wrap:wrap;padding-top:4px}
+.legend-item{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#475467;white-space:nowrap}
+.legend .sw-line{width:21px;height:3px;border-radius:999px;background:var(--blue)}
+.legend .sw-band{width:15px;height:10px;border-radius:3px;background:rgba(239,68,68,.14);border:1px solid rgba(220,38,38,.25)}
+.legend .sw-ring{width:11px;height:11px;border-radius:50%;border:2px solid #f59e0b;background:#fff}
+.legend .sw-cursor{width:2px;height:14px;background:#111827;border-radius:999px}
+.chart-wrap{margin-top:7px;border-top:1px solid #f1f5f9;padding-top:5px;overflow:hidden}
+.chart-svg{display:block;width:100%;height:auto;touch-action:none;cursor:ew-resize;user-select:none}
+.chart-svg:focus{outline:2px solid rgba(37,99,235,.25);outline-offset:3px;border-radius:8px}
+.chart-help{margin:7px 0 0;color:#98a2b3;font-size:11px}
+.chart-help strong{color:#475467;font-weight:650}
+.method{margin-top:18px;padding:19px 20px 17px;background:rgba(255,255,255,.62);border:1px solid var(--line);border-radius:18px}
+.method h2{margin:0 0 11px;font-size:17px;letter-spacing:-.02em}
+.method-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.method h3{margin:0 0 4px;font-size:12px;font-weight:750;color:#344054}
+.method p{margin:0;color:#667085;font-size:11.5px;line-height:1.6}
+.source{margin:15px 0 0;padding-top:12px;border-top:1px solid #eef2f7;color:#98a2b3;font-size:10.5px}
+.axis line{stroke:#d0d5dd;stroke-width:1.1}
+.axis .grid{stroke:#eef2f7;stroke-width:1}
+.axis .tick{fill:#98a2b3;font-size:11px;font-variant-numeric:tabular-nums}
+.axis .title{fill:#475467;font-size:12px;font-weight:600}
+.success-band{fill:#ef4444;opacity:.065}
+.glow-line{stroke:#dc2626;stroke-width:1.4;stroke-dasharray:5 4;opacity:.85}
+.glow-text{fill:#b91c1c;font-size:10.5px;font-weight:750}
+.progress-line{fill:none;stroke:#2563eb;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round}
+.sample-dot{fill:#fff;stroke:#2563eb;stroke-width:2}
+.ref-ring{fill:rgba(255,255,255,.4);stroke:#f59e0b;stroke-width:2.2}
+.cursor-line{stroke:#111827;stroke-width:1.45;opacity:.72}
+.cursor-handle{fill:#fff;stroke:#111827;stroke-width:3}
+.cursor-dot{fill:#2563eb}
+.cursor-label-bg{fill:#111827;opacity:.94}
+.cursor-label-text{fill:#fff;font-size:11.5px;font-weight:650;text-anchor:middle}
+.hit-area{fill:transparent;pointer-events:all}
+@media (max-width:1040px){
+  .hero{align-items:flex-start;flex-direction:column}
+  .chips{justify-content:flex-start}
+  .stage{grid-template-columns:1fr}
+  .method-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .wrap{padding:20px 14px 42px}
+  .toolbar .spacer{display:none}
+  .select{min-width:min(100%,280px);flex:1}
+  .toolbar-right{display:none}
+  .method-grid{grid-template-columns:1fr}
+  .ref-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .chart-card{padding:14px 10px 10px}
+  .side .card{padding:14px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">LIBERO-Goal · task 9 · turn on the stove</div>
+      <h1>Yuheng 奖励打分可视化</h1>
+      <p class="sub">上面的外部相机视频是原始 20 Hz 画面；下面的曲线是 Yuheng-4B 的逐帧 progress 奖励。直接在曲线上拖动竖线/圆点，就能拖动视频。</p>
+    </div>
+    <div class="chips" id="summaryChips"></div>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn" id="prevBtn" type="button" aria-label="上一个 episode">← 上一个</button>
+    <select class="select" id="episodeSelect" aria-label="选择 episode"></select>
+    <button class="btn" id="nextBtn" type="button" aria-label="下一个 episode">下一个 →</button>
+    <button class="btn ref" id="refBtn" type="button">跳到参考 ep 383</button>
+    <div class="spacer"></div>
+    <span class="toolbar-right">视频：external camera · 20 fps · 512×512</span>
+  </div>
+
+  <div class="role-banner" id="roleBanner"></div>
+
+  <section class="stage">
+    <div class="video-card card">
+      <div class="video-wrap">
+        <video id="video" playsinline preload="auto"></video>
+        <div class="video-gradient"></div>
+        <div class="video-top">
+          <span class="vbadge" id="videoRole">REFERENCE</span>
+          <span class="vbadge dark" id="videoStep">step 0 / 0</span>
+        </div>
+        <div class="video-bottom">
+          <div>
+            <span class="score-label">Yuheng progress</span>
+            <div class="score-value" id="bigProgress">0.000</div>
+          </div>
+          <div class="score-right">
+            <span class="score-label">red-glow label</span>
+            <div class="success-chip" id="successChip">glow success: 0</div>
+          </div>
+        </div>
+      </div>
+      <div class="video-controls">
+        <button class="btn primary" id="playBtn" type="button">▶ 播放</button>
+        <label class="ctl">速度
+          <select id="speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="loop"> 循环</label>
+        <span class="time" id="timeReadout">0.00 / 0.00 s</span>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="card">
+        <div class="side-title">
+          <h2 id="epTitle">Episode 383</h2>
+          <span class="pill reference" id="epRole">reference</span>
+        </div>
+        <p class="side-sub" id="epDesc"></p>
+        <div class="stats" id="epStats"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>In-context reference frames</h2>
+          <span class="vbadge query">ep 383</span>
+        </div>
+        <p class="note">六个 anchor 帧和手工进度标签会作为 in-context 输入。卡片里同时显示 Yuheng 对这些帧自己的输出；点击卡片会跳到 ep 383 对应 raw step。</p>
+        <div class="ref-grid" id="refGrid"></div>
+        <p class="tiny">ep 383 是 reference demo；它在查询集合里，所以 ep 383 的曲线是带锚点的 in-context 输出，不是 held-out 验证。</p>
+      </div>
+    </aside>
+  </section>
+
+  <section class="chart-card card">
+    <div class="chart-head">
+      <div>
+        <h2>奖励分数 vs step</h2>
+        <p class="chart-sub" id="chartSub"></p>
+      </div>
+      <div class="legend">
+        <span class="legend-item"><span class="sw-line"></span>Yuheng progress</span>
+        <span class="legend-item"><span class="sw-band"></span>glow-success region</span>
+        <span class="legend-item" id="legendAnchors"><span class="sw-ring"></span>reference anchors</span>
+        <span class="legend-item"><span class="sw-cursor"></span>可拖动 playhead</span>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <svg class="chart-svg" id="chart" viewBox="0 0 1300 310" role="slider" tabindex="0" aria-label="拖拽奖励曲线上的 playhead 以拖动视频"></svg>
+    </div>
+    <p class="chart-help"><strong>拖拽竖线/圆点</strong>或点击图表：移动 playhead 并同步视频；播放时 playhead 会自己走。聚焦图表后可用 ←/→ 微调 1 step，Shift+←/→ 微调 5 step。</p>
+  </section>
+
+  <section class="method">
+    <h2>这张图怎么读</h2>
+    <div class="method-grid">
+      <div>
+        <h3>视频 / steps</h3>
+        <p>外部相机原始 20 Hz 视频，1 个 raw step = 0.05 s。视频长度就是该 episode 的 control steps；右侧统计里的 raw steps 与 x 轴一致。</p>
+      </div>
+      <div>
+        <h3>奖励曲线</h3>
+        <p>Yuheng-4B 给出的 progress，取值 0–1。每个 raw step 都有一个标签（20 Hz，4,454 / 4,454）；不再按 4 fps 间隔采样，也不做插值。</p>
+      </div>
+      <div>
+        <h3>参考帧 / ep 383</h3>
+        <p>ep 383 的 6 个关键帧（4 fps 索引 0, 3, 6, 9, 12, 15）配标签 0, 0.2, 0.4, 0.6, 0.8, 1.0，作为所有 ep 的 in-context reference。ep 383 也用同一组 reference 打分。</p>
+      </div>
+      <div>
+        <h3>限制</h3>
+        <p>红色区域来自逐帧红光启发式 success，不是仿真器真值；progress 是相对 reference 的 pseudo-progress。原 4 fps 的 911 个采样点与这次逐 step 结果 MAE 5.7e-7、max 1.8e-4，基本完全一致。</p>
+      </div>
+    </div>
+    <p class="source">数据：<code>yuheng_progress_task9_20hz.npz</code> · 旧 4 fps 标签：<code>yuheng_progress_target.npz</code> · 视频：LIBERO-Goal G05 外部相机 · 参考图：<a href="../figures/fig_yuheng.png">fig_yuheng.png</a> · 报告：<a href="../../docs/JEPA_RSSM_VLA_REPORT.md">JEPA_RSSM_VLA_REPORT.md</a> · 数据快照：<a href="labels.json">labels.json</a></p>
+  </section>
+</div>
+
+<script>
+const DATA = __DATA_JSON__;
+const NS = "http://www.w3.org/2000/svg";
+const W = 1300, H = 310;
+const M = {l:64, r:26, t:38, b:50};
+const PW = W - M.l - M.r;
+const PH = H - M.t - M.b;
+const FPS = DATA.fps;
+const STRIDE = DATA.sample_stride;
+const byId = new Map(DATA.episodes.map(e => [e.id, e]));
+
+const el = id => document.getElementById(id);
+const video = el("video");
+const chart = el("chart");
+const summaryChips = el("summaryChips");
+const episodeSelect = el("episodeSelect");
+const refGrid = el("refGrid");
+const roleBanner = el("roleBanner");
+const epTitle = el("epTitle");
+const epRole = el("epRole");
+const epDesc = el("epDesc");
+const epStats = el("epStats");
+const chartSub = el("chartSub");
+const legendAnchors = el("legendAnchors");
+const bigProgress = el("bigProgress");
+const successChip = el("successChip");
+const videoStep = el("videoStep");
+const videoRole = el("videoRole");
+const timeReadout = el("timeReadout");
+const playBtn = el("playBtn");
+const speedSel = el("speed");
+const loopBox = el("loop");
+const refBtn = el("refBtn");
+
+let currentEp = null;
+let currentStep = 0;
+let pendingStep = 0;
+let dragging = false;
+let resumeAfterDrag = false;
+let usingFallback = false;
+let cursorEls = {};
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (v, n=3) => Number(v).toFixed(n);
+
+function svgEl(tag, attrs={}, text) {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+  }
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function addSvg(parent, tag, attrs={}, text) {
+  const node = svgEl(tag, attrs, text);
+  parent.appendChild(node);
+  return node;
+}
+function xPos(ep, step) {
+  return M.l + clamp(step, 0, ep.length - 1) / Math.max(1, ep.length - 1) * PW;
+}
+function yPos(value) {
+  return M.t + (1 - clamp(value, 0, 1)) * PH;
+}
+function valueAt(ep, step) {
+  if (!ep.values.length) return 0;
+  return ep.values[clamp(Math.round(step), 0, ep.values.length - 1)];
+}
+function episodeSuccess(ep, step) {
+  return step >= ep.glow;
+}
+
+function buildSummary() {
+  const s = DATA.summary;
+  const items = [
+    [s.n_episodes, "episodes"],
+    [s.n_steps.toLocaleString(), "20 Hz labels"],
+    [fmt(s.mean_rho, 3), "mean time ρ"],
+    [fmt(s.succ_auc, 3), "glow AUC"],
+  ];
+  for (const [v, k] of items) {
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    const strong = document.createElement("strong");
+    strong.textContent = v;
+    const span = document.createElement("span");
+    span.textContent = k;
+    chip.append(strong, span);
+    summaryChips.appendChild(chip);
+  }
+  const refChip = document.createElement("span");
+  refChip.className = "chip amber";
+  const strong = document.createElement("strong");
+  strong.textContent = "ep " + DATA.reference.episode;
+  const span = document.createElement("span");
+  span.textContent = "reference";
+  refChip.append(strong, span);
+  summaryChips.appendChild(refChip);
+}
+
+function buildSelect() {
+  for (const ep of DATA.episodes) {
+    const opt = document.createElement("option");
+    opt.value = String(ep.id);
+    opt.textContent = `ep ${ep.id}${ep.is_reference ? " · reference" : ""} · ${ep.length} steps`;
+    episodeSelect.appendChild(opt);
+  }
+}
+
+function buildReferenceCards() {
+  DATA.reference.thumbs.forEach((t, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "ref-thumb";
+    b.dataset.anchor = String(i);
+    b.title = `ep 383, 4 fps frame ${t.index}, raw step ${t.raw_step}; label ${fmt(t.label,1)}, Yuheng ${fmt(t.output,3)}`;
+    const img = document.createElement("img");
+    img.src = t.image;
+    img.alt = `Reference frame ${t.index}`;
+    const lab = document.createElement("span");
+    lab.className = "ref-label";
+    lab.textContent = `ref ${fmt(t.label, 1)}`;
+    const out = document.createElement("span");
+    out.className = "ref-out";
+    out.textContent = `Yuheng ${fmt(t.output, 3)}`;
+    b.append(img, lab, out);
+    refGrid.appendChild(b);
+  });
+}
+
+function updateReferenceCards() {
+  const cards = refGrid.querySelectorAll(".ref-thumb");
+  cards.forEach((card, i) => {
+    const active = currentEp && currentEp.is_reference &&
+      currentStep === DATA.reference.raw_steps[i];
+    card.classList.toggle("active", !!active);
+  });
+}
+
+function updateEpisodeUi(ep) {
+  episodeSelect.value = String(ep.id);
+  epTitle.textContent = `Episode ${ep.id}`;
+  epRole.textContent = ep.is_reference ? "reference" : "query";
+  epRole.className = "pill " + (ep.is_reference ? "reference" : "query");
+  epDesc.textContent = ep.is_reference
+    ? "Reference demo · its six keyframes are passed as in-context anchors."
+    : "Query episode · scored with the same six ep-383 reference frames.";
+
+  videoRole.textContent = ep.is_reference ? "REFERENCE DEMO" : "QUERY EPISODE";
+  videoRole.className = "vbadge " + (ep.is_reference ? "reference" : "query");
+
+  roleBanner.className = "role-banner " + (ep.is_reference ? "ref" : "query");
+  roleBanner.innerHTML = ep.is_reference
+    ? "<strong>ep 383 是 reference demo。</strong>它的 6 个 anchor 帧本身就在 in-context 输入里；因此 ep 383 的曲线是带锚点的 reference 输出，不能当作 held-out 验证。"
+    : `<strong>ep ${ep.id} 是 query episode。</strong>它和所有其他 episode 一样，使用来自 ep 383 的 6 个 reference anchors 打分。`;
+
+  const stats = [
+    ["raw steps", String(ep.length)],
+    ["20 Hz labels", String(ep.n)],
+    ["start → end", `${fmt(ep.start,3)} → ${fmt(ep.end,3)}`],
+    ["time ρ", fmt(ep.rho, 3)],
+  ];
+  epStats.innerHTML = "";
+  for (const [k, v] of stats) {
+    const div = document.createElement("div");
+    div.className = "stat";
+    const kk = document.createElement("span");
+    kk.className = "k"; kk.textContent = k;
+    const vv = document.createElement("span");
+    vv.className = "v"; vv.textContent = v;
+    div.append(kk, vv);
+    epStats.appendChild(div);
+  }
+
+  chartSub.textContent = `${ep.n} 个 20 Hz 标签（每个 raw step 一个）；直接连点，无 4 fps 间隔或插值。`
+    + ` glow-success 从 step ${ep.glow} 开始。`
+    + (ep.is_reference ? " 琥珀圈 = 6 个 in-context reference anchors。" : " 参考 anchor 来自 ep 383。");
+  legendAnchors.hidden = !ep.is_reference;
+  chart.setAttribute("aria-valuemax", String(ep.length - 1));
+}
+
+function drawChart(ep) {
+  chart.replaceChildren();
+  chart.setAttribute("aria-valuemin", "0");
+  chart.setAttribute("aria-valuemax", String(ep.length - 1));
+
+  // Background (also catches pointer events in empty areas).
+  addSvg(chart, "rect", {x:0, y:0, width:W, height:H, class:"chart-bg", fill:"#ffffff"});
+
+  // red-glow success region
+  const gx0 = xPos(ep, ep.glow);
+  const gx1 = xPos(ep, ep.length - 1);
+  addSvg(chart, "rect", {
+    x:gx0, y:M.t, width:Math.max(0, gx1 - gx0), height:PH, class:"success-band"
+  });
+
+  // Axes grid + labels
+  const axis = addSvg(chart, "g", {class:"axis"});
+  const yTicks = [0, 0.2, 0.4, 0.6, 0.8, 1.0];
+  for (const t of yTicks) {
+    const y = yPos(t);
+    addSvg(axis, "line", {x1:M.l, x2:W-M.r, y1:y, y2:y, class:"grid"});
+    addSvg(axis, "line", {x1:M.l-5, x2:M.l, y1:y, y2:y});
+    addSvg(axis, "text", {x:M.l-10, y:y+4, "text-anchor":"end", class:"tick"}, t.toFixed(1));
+  }
+
+  const tickStep = ep.length > 105 ? 20 : 10;
+  const xTicks = [];
+  for (let t = 0; t <= ep.length - 1; t += tickStep) xTicks.push(t);
+  if (ep.length - 1 - xTicks[xTicks.length - 1] >= tickStep * 0.6) xTicks.push(ep.length - 1);
+  for (const t of xTicks) {
+    const x = xPos(ep, t);
+    addSvg(axis, "line", {x1:x, x2:x, y1:M.t, y2:M.t+PH, class:"grid"});
+    addSvg(axis, "line", {x1:x, x2:x, y1:M.t+PH, y2:M.t+PH+5});
+    addSvg(axis, "text", {
+      x, y:M.t+PH+21,
+      "text-anchor": (x > W - M.r - 28) ? "end" : "middle",
+      class:"tick"
+    }, String(t));
+  }
+
+  addSvg(axis, "line", {x1:M.l, x2:M.l, y1:M.t, y2:M.t+PH, class:"axis-line"});
+  addSvg(axis, "line", {x1:M.l, x2:W-M.r, y1:M.t+PH, y2:M.t+PH, class:"axis-line"});
+  addSvg(axis, "text", {x:M.l+PW/2, y:H-10, "text-anchor":"middle", class:"title"}, "control step (20 Hz)");
+  addSvg(axis, "text", {
+    x:17, y:M.t+PH/2, "text-anchor":"middle", class:"title",
+    transform:`rotate(-90 17 ${M.t+PH/2})`
+  }, "Yuheng progress");
+
+  // Glow onset marker
+  addSvg(chart, "line", {x1:gx0, x2:gx0, y1:M.t, y2:M.t+PH, class:"glow-line"});
+  const gxNearRight = gx0 > W - M.r - 86;
+  addSvg(chart, "text", {
+    x: gx0 + (gxNearRight ? -6 : 6),
+    y: M.t - 10,
+    "text-anchor": gxNearRight ? "end" : "start",
+    class:"glow-text"
+  }, "glow onset");
+
+  // Progress line
+  const pts = ep.values.map((v, j) => ({x: j, y: v}));
+  const d = pts.map((p, i) => `${i ? "L" : "M"} ${xPos(ep, p.x).toFixed(2)} ${yPos(p.y).toFixed(2)}`).join(" ");
+  addSvg(chart, "path", {d, class:"progress-line"});
+
+  // In-context reference anchors on the reference episode
+  if (ep.is_reference) {
+    DATA.reference.raw_steps.forEach((raw) => {
+      if (raw < ep.values.length) {
+        addSvg(chart, "circle", {
+          cx: xPos(ep, raw), cy: yPos(ep.values[raw]), r: 8.2, class:"ref-ring"
+        });
+      }
+    });
+  }
+
+  // Draggable playhead group
+  const cursor = addSvg(chart, "g", {class:"cursor-group"});
+  const line = addSvg(cursor, "line", {class:"cursor-line", y1:M.t, y2:M.t+PH});
+  const halo = addSvg(cursor, "circle", {class:"cursor-halo", r:13, fill:"rgba(37,99,235,.12)", stroke:"none"});
+  const handle = addSvg(cursor, "circle", {class:"cursor-handle", r:8.5});
+  const dot = addSvg(cursor, "circle", {class:"cursor-dot", r:2.7});
+  const labelGroup = addSvg(cursor, "g");
+  const labelBg = addSvg(labelGroup, "rect", {class:"cursor-label-bg", rx:7, height:24, width:132});
+  const labelText = addSvg(labelGroup, "text", {class:"cursor-label-text", y:16});
+
+  // Full-size hit area above the drawing, but still transparent.
+  addSvg(chart, "rect", {x:0, y:0, width:W, height:H, class:"hit-area"});
+
+  cursorEls = {line, halo, handle, dot, labelGroup, labelBg, labelText};
+  updateCursor();
+}
+
+function updateCursor() {
+  if (!currentEp || !cursorEls.line) return;
+  const p = valueAt(currentEp, currentStep);
+  const x = xPos(currentEp, currentStep);
+  const y = yPos(p);
+
+  cursorEls.line.setAttribute("x1", x);
+  cursorEls.line.setAttribute("x2", x);
+  cursorEls.halo.setAttribute("cx", x);
+  cursorEls.halo.setAttribute("cy", y);
+  cursorEls.handle.setAttribute("cx", x);
+  cursorEls.handle.setAttribute("cy", y);
+  cursorEls.dot.setAttribute("cx", x);
+  cursorEls.dot.setAttribute("cy", y);
+
+  const txt = `step ${currentStep} · ${fmt(p, 3)}`;
+  cursorEls.labelText.textContent = txt;
+  const boxW = 132;
+  let lx = x + 12;
+  if (lx + boxW > W - M.r - 4) lx = x - boxW - 12;
+  if (lx < M.l + 4) lx = M.l + 4;
+  const ly = M.t + 5;
+  cursorEls.labelBg.setAttribute("x", lx);
+  cursorEls.labelBg.setAttribute("y", ly);
+  cursorEls.labelText.setAttribute("x", lx + boxW / 2);
+  cursorEls.labelText.setAttribute("y", ly + 16);
+  updateReferenceCards();
+}
+
+function updateStepUi() {
+  if (!currentEp) return;
+  const p = valueAt(currentEp, currentStep);
+  const success = episodeSuccess(currentEp, currentStep);
+  bigProgress.textContent = fmt(p, 3);
+  videoStep.textContent = `step ${currentStep} / ${currentEp.length - 1}`;
+  successChip.textContent = `glow success: ${success ? 1 : 0}`;
+  successChip.classList.toggle("on", success);
+  const dur = currentEp.length / FPS;
+  timeReadout.textContent = `${fmt(currentStep / FPS, 2)} / ${fmt(dur, 2)} s`;
+  chart.setAttribute("aria-valuenow", String(currentStep));
+  chart.setAttribute("aria-valuetext", `step ${currentStep}, progress ${fmt(p, 3)}`);
+  updateCursor();
+}
+
+function setStep(step, opts={}) {
+  if (!currentEp) return;
+  const s = clamp(Math.round(step), 0, currentEp.length - 1);
+  pendingStep = s;
+  const changed = s !== currentStep;
+  currentStep = s;
+  if (opts.seek !== false && video.readyState >= 1) {
+    const dur = Number.isFinite(video.duration) ? video.duration : currentEp.length / FPS;
+    const t = Math.min(s / FPS, Math.max(0, dur - 0.001));
+    if (Math.abs(video.currentTime - t) > 0.0005) video.currentTime = t;
+  }
+  if (changed || opts.force) updateStepUi();
+}
+
+function chooseVideo(ep) {
+  const mp4 = video.canPlayType('video/mp4; codecs="avc1.42E01E"');
+  if (mp4) return ep.video;
+  if (ep.video_webm) return ep.video_webm;
+  return ep.video;
+}
+
+function loadEpisode(id, step=0) {
+  const ep = byId.get(Number(id));
+  if (!ep) return;
+  video.pause();
+  currentEp = ep;
+  currentStep = clamp(Math.round(step), 0, ep.length - 1);
+  pendingStep = currentStep;
+  usingFallback = false;
+  video.src = chooseVideo(ep);
+  video.playbackRate = parseFloat(speedSel.value) || 1;
+  video.loop = loopBox.checked;
+  video.load();
+  updateEpisodeUi(ep);
+  drawChart(ep);
+  updateStepUi();
+}
+
+function togglePlay() {
+  if (!currentEp) return;
+  if (video.paused || video.ended) {
+    video.play().catch(() => {});
+  } else {
+    video.pause();
+  }
+}
+
+function openReferenceAnchor(index) {
+  const raw = DATA.reference.raw_steps[index];
+  if (!currentEp || currentEp.id !== DATA.reference.episode) {
+    loadEpisode(DATA.reference.episode, raw);
+  } else {
+    video.pause();
+    setStep(raw);
+  }
+}
+
+function clientToStep(clientX, clientY) {
+  if (!currentEp) return 0;
+  const ctm = chart.getScreenCTM();
+  if (!ctm) return 0;
+  const pt = chart.createSVGPoint();
+  pt.x = clientX; pt.y = clientY;
+  const loc = pt.matrixTransform(ctm.inverse());
+  const t = (loc.x - M.l) / PW;
+  return clamp(Math.round(t * (currentEp.length - 1)), 0, currentEp.length - 1);
+}
+
+function onChartDown(e) {
+  if (!currentEp) return;
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  e.preventDefault();
+  chart.focus({preventScroll:true});
+  dragging = true;
+  resumeAfterDrag = !video.paused;
+  if (!video.paused) video.pause();
+  chart.setPointerCapture(e.pointerId);
+  setStep(clientToStep(e.clientX, e.clientY));
+}
+function onChartMove(e) {
+  if (!dragging) return;
+  e.preventDefault();
+  setStep(clientToStep(e.clientX, e.clientY));
+}
+function onChartUp(e) {
+  if (!dragging) return;
+  dragging = false;
+  try { chart.releasePointerCapture(e.pointerId); } catch (_) {}
+  if (resumeAfterDrag) {
+    video.play().catch(() => {});
+  }
+  resumeAfterDrag = false;
+}
+
+function tick() {
+  if (currentEp && !dragging && !video.paused && video.readyState >= 2) {
+    const s = clamp(Math.floor(video.currentTime * FPS + 0.0001), 0, currentEp.length - 1);
+    if (s !== currentStep) setStep(s, {seek:false});
+    const dur = Number.isFinite(video.duration) ? video.duration : currentEp.length / FPS;
+    timeReadout.textContent = `${Math.min(video.currentTime, dur).toFixed(2)} / ${dur.toFixed(2)} s`;
+  }
+  requestAnimationFrame(tick);
+}
+
+// ---------- Init ----------
+buildSummary();
+buildSelect();
+buildReferenceCards();
+refGrid.addEventListener("click", e => {
+  const card = e.target.closest(".ref-thumb");
+  if (!card) return;
+  openReferenceAnchor(Number(card.dataset.anchor));
+});
+
+episodeSelect.addEventListener("change", () => loadEpisode(Number(episodeSelect.value), 0));
+el("prevBtn").addEventListener("click", () => {
+  if (!currentEp) return;
+  const ids = DATA.episodes.map(e => e.id);
+  const i = ids.indexOf(currentEp.id);
+  loadEpisode(ids[(i - 1 + ids.length) % ids.length], 0);
+});
+el("nextBtn").addEventListener("click", () => {
+  if (!currentEp) return;
+  const ids = DATA.episodes.map(e => e.id);
+  const i = ids.indexOf(currentEp.id);
+  loadEpisode(ids[(i + 1) % ids.length], 0);
+});
+refBtn.addEventListener("click", () => loadEpisode(DATA.reference.episode, 0));
+playBtn.addEventListener("click", togglePlay);
+video.addEventListener("click", togglePlay);
+speedSel.addEventListener("change", () => {
+  video.playbackRate = parseFloat(speedSel.value) || 1;
+});
+loopBox.addEventListener("change", () => { video.loop = loopBox.checked; });
+video.addEventListener("play", () => { playBtn.textContent = "⏸ 暂停"; });
+video.addEventListener("pause", () => { playBtn.textContent = "▶ 播放"; });
+video.addEventListener("ended", () => {
+  playBtn.textContent = "▶ 重播";
+  if (!loopBox.checked && currentEp) setStep(currentEp.length - 1, {seek:false, force:true});
+});
+video.addEventListener("loadedmetadata", () => {
+  if (!currentEp) return;
+  const dur = Number.isFinite(video.duration) ? video.duration : currentEp.length / FPS;
+  const t = Math.min(pendingStep / FPS, Math.max(0, dur - 0.001));
+  video.currentTime = t;
+  updateStepUi();
+});
+
+video.addEventListener("error", () => {
+  if (!currentEp || usingFallback) return;
+  if (currentEp.video_webm && !video.currentSrc.endsWith(".webm")) {
+    usingFallback = true;
+    video.src = currentEp.video_webm;
+    video.load();
+  }
+});
+
+chart.addEventListener("pointerdown", onChartDown);
+chart.addEventListener("pointermove", onChartMove);
+chart.addEventListener("pointerup", onChartUp);
+chart.addEventListener("pointercancel", onChartUp);
+chart.addEventListener("keydown", e => {
+  if (!currentEp) return;
+  let target = null;
+  if (e.key === "ArrowLeft") target = currentStep - (e.shiftKey ? 5 : 1);
+  if (e.key === "ArrowRight") target = currentStep + (e.shiftKey ? 5 : 1);
+  if (e.key === "Home") target = 0;
+  if (e.key === "End") target = currentEp.length - 1;
+  if (target === null) return;
+  e.preventDefault();
+  setStep(target);
+});
+
+loadEpisode(DATA.reference.episode, 0);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

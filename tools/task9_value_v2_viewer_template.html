@@ -1,0 +1,1199 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task 9 v2 · 每帧多步转移预测</title>
+<style>
+:root{
+  --bg:#f5f7fb; --card:#fff; --ink:#101828; --muted:#667085; --line:#e4e7ec;
+  --blue:#2563eb; --blue-dark:#1d4ed8; --red:#dc2626; --amber:#d97706;
+  --shadow:0 10px 30px rgba(16,24,40,.07);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:linear-gradient(180deg,#fbfcfe 0,#f3f6fb 480px,#f8fafc 100%);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1460px;margin:0 auto;padding:28px 24px 60px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:14px}
+.eyebrow{font-size:11px;font-weight:750;letter-spacing:.13em;text-transform:uppercase;color:#475467;margin-bottom:8px}
+h1{font-size:clamp(25px,3vw,33px);line-height:1.15;letter-spacing:-.025em;margin:0 0 8px}
+.sub{margin:0;color:var(--muted);font-size:13px;max-width:820px}
+.chips{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:600px}
+.chip{display:inline-flex;align-items:baseline;gap:6px;padding:7px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.78);font-size:11.5px;color:#475467;white-space:nowrap}
+.chip strong{font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.banner{font-size:12.5px;border:1px solid;border-radius:12px;padding:10px 14px;margin:10px 0 14px;line-height:1.5}
+.banner.ood{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+.banner.train{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
+.banner strong{font-weight:750}
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:14px 0 10px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
+.btn{appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 12px;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,transform .05s}
+.btn:hover{background:#f8fafc;border-color:#cbd5e1}.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}.btn.primary:hover{background:#263244}
+.btn.warn{border-color:#fdba74;background:#fff7ed;color:#9a3412}
+.select{appearance:none;min-width:210px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:8px 30px 8px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,#667085 50%),linear-gradient(135deg,#667085 50%,transparent 50%);background-position:calc(100% - 17px) 52%,calc(100% - 12px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.select.small{min-width:150px}
+.toolbar .spacer{flex:1}.toolbar-right{color:#98a2b3;font-size:11px;white-space:nowrap}
+.grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(390px,.98fr);gap:18px;align-items:start;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.video-card{padding:12px}
+.video-wrap{position:relative;aspect-ratio:1/1;max-width:440px;margin:0 auto;background:#0b1220;border-radius:13px;overflow:hidden}
+.video-wrap video{width:100%;height:100%;display:block;object-fit:contain;background:#0b1220;cursor:pointer}
+.video-gradient{position:absolute;left:0;right:0;bottom:0;height:48%;background:linear-gradient(180deg,rgba(2,6,23,0),rgba(2,6,23,.86));pointer-events:none}
+.video-top{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+.vbadge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,255,255,.92);color:#344054;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.vbadge.dark{background:rgba(15,23,42,.66);color:#fff}
+.video-bottom{position:absolute;left:14px;right:14px;bottom:13px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none}
+.score-label{display:block;font-size:10px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.72);margin-bottom:2px}
+.score-value{font-size:clamp(30px,4vw,42px);line-height:1;letter-spacing:-.04em;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.score-right{text-align:right}
+.video-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:11px 3px 1px}
+.video-controls .time{margin-left:auto;color:#667085;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctl{display:inline-flex;align-items:center;gap:7px;color:#475467;font-size:12px}
+.ctl select{width:auto;min-width:0;padding:6px 25px 6px 9px;font-size:12px}
+.check{display:inline-flex;align-items:center;gap:5px;color:#475467;font-size:12px;cursor:pointer}
+.check input{accent-color:var(--blue)}
+.slider-row{display:flex;align-items:center;gap:9px;margin-top:10px;padding:3px 3px 0;color:#667085;font-size:11.5px}
+.slider-row input[type=range]{flex:1;accent-color:var(--blue)}
+.side{display:grid;gap:14px}
+.side .card{padding:16px}
+.side h2{margin:0;font-size:17px;letter-spacing:-.02em}
+.side-sub{margin:4px 0 12px;color:var(--muted);font-size:12px;line-height:1.55}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:13px}
+.stat{background:#f8fafc;border:1px solid #eef2f7;border-radius:11px;padding:8px 9px;min-height:52px}
+.stat .k{display:block;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#98a2b3;margin-bottom:3px}
+.stat .v{display:block;font-size:13px;font-weight:750;color:#344054;font-variant-numeric:tabular-nums}
+.table-wrap{overflow:auto;border:1px solid #eef2f7;border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:7px 8px;border-bottom:1px solid #f1f5f9;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#98a2b3;font-weight:750;background:#fbfcfe;position:sticky;top:0}
+tbody tr:last-child td{border-bottom:none}
+tr.p0{background:#eff6ff}tr.true-row{background:#f8fafc}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.neg{color:#b42318}.pos{color:#027a48}
+.note{color:#667085;font-size:11.5px;line-height:1.6;margin-top:10px}
+.tiny{color:#98a2b3;font-size:10.5px;line-height:1.5;margin-top:8px}
+.chart-card{margin-top:18px;padding:17px 18px 13px}
+.chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.chart-head h2{margin:0 0 4px;font-size:18px;letter-spacing:-.02em}
+.chart-sub{margin:0;font-size:11.5px;color:var(--muted)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;padding-top:3px;max-width:600px}
+.legend-item{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#475467;white-space:nowrap;cursor:pointer;user-select:none}
+.legend-item input{accent-color:var(--blue);width:13px;height:13px;margin:0;cursor:pointer}
+.legend-actions{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.state-controls{display:flex;flex-direction:column;align-items:flex-end;gap:7px;min-width:330px}
+.state-controls .legend{justify-content:flex-end;max-width:620px}
+.state-controls .legend-actions{margin-top:0;justify-content:flex-end}
+.state-controls .ctl{font-size:11.5px}
+.btn.small{padding:5px 8px;font-size:10.5px;border-radius:8px}
+.legend .sw-line{width:20px;height:3px;border-radius:999px}
+.chart-wrap{margin-top:7px;border-top:1px solid #f1f5f9;padding-top:5px;overflow:hidden}
+.chart-svg{display:block;width:100%;height:auto;touch-action:none;cursor:ew-resize;user-select:none}
+.chart-svg:focus{outline:2px solid rgba(37,99,235,.25);outline-offset:3px;border-radius:8px}
+.chart-help{margin:7px 0 0;color:#98a2b3;font-size:11px}
+.chart-help strong{color:#475467;font-weight:650}
+.method{margin-top:18px;padding:18px 20px 16px;background:rgba(255,255,255,.64);border:1px solid var(--line);border-radius:18px}
+.method h2{margin:0 0 10px;font-size:17px;letter-spacing:-.02em}
+.method-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.method h3{margin:0 0 4px;font-size:12px;font-weight:750;color:#344054}
+.method p{margin:0;color:#667085;font-size:11.5px;line-height:1.6}
+.source{margin:14px 0 0;padding-top:11px;border-top:1px solid #eef2f7;color:#98a2b3;font-size:10.5px}
+.latent-heat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:15px}
+.heat-panel{min-width:0;background:#fbfcfe;border:1px solid #eef2f7;border-radius:13px;padding:9px}
+.heat-panel.current{background:#f8fafc}
+.heat-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.heat-head span{font-size:11px;font-weight:750;color:#344054;white-space:nowrap}
+.heat-head strong{font-size:11.5px;color:#475467;font-variant-numeric:tabular-nums}
+.heat-canvas{display:block;width:100%;height:auto;aspect-ratio:1;border:1px solid #e4e7ec;border-radius:9px;background:#fff;image-rendering:pixelated}
+.heat-sub{margin-top:5px;color:#98a2b3;font-size:10px;line-height:1.35}
+.heat-legend{display:flex;align-items:center;gap:8px;margin-top:12px;color:#667085;font-size:11px}
+.heat-legend-bar{flex:1;max-width:320px;height:10px;border-radius:999px;border:1px solid #e4e7ec;background:linear-gradient(90deg,#f7fbff,#deebf7,#c6dbef,#9ecae1,#6baed6,#4292c6,#2171b5,#08519c,#08306b)}
+.heat-legend .max{font-variant-numeric:tabular-nums;color:#344054}
+.axis line{stroke:#d0d5dd;stroke-width:1.1}.axis .grid{stroke:#eef2f7;stroke-width:1}
+.axis .tick{fill:#98a2b3;font-size:11px;font-variant-numeric:tabular-nums}.axis .title{fill:#475467;font-size:12px;font-weight:600}
+.cursor-line{stroke:#111827;stroke-width:1.3;opacity:.7}.cursor-label-bg{fill:#111827;opacity:.94}
+.cursor-label-text{fill:#fff;font-size:11px;font-weight:650;text-anchor:middle}
+.hit-area{fill:transparent;pointer-events:all}
+.p0-line{fill:none;stroke:#2563eb;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round}
+.true-line{fill:none;stroke:#111827;stroke-width:3.2;stroke-linejoin:round;stroke-linecap:round}
+.exit-btn{position:fixed;top:16px;right:18px;z-index:80;appearance:none;border:1px solid #fda29b;background:#fff;color:#b42318;border-radius:999px;padding:9px 14px;font:inherit;font-size:12px;font-weight:750;cursor:pointer;box-shadow:0 8px 22px rgba(16,24,40,.12)}
+.exit-btn:hover{background:#fff1f0;border-color:#f97066}
+.exit-btn:active{transform:translateY(1px)}
+.exit-screen{position:fixed;inset:0;z-index:200;background:#f8fafc;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+.exit-screen .box{max-width:520px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:30px 28px}
+.exit-screen h2{margin:0 0 8px;font-size:22px}.exit-screen p{margin:0 0 18px;color:#667085;font-size:13px;line-height:1.6}
+@media (max-width:1100px){.grid{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column}.chips{justify-content:flex-start}.method-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.latent-heat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:660px){.wrap{padding:20px 14px 42px}.toolbar .spacer{display:none}.toolbar-right{display:none}.method-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-card{padding:14px 10px 10px}.latent-heat-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <button class="exit-btn" id="exitBtn" type="button" title="退出并关闭查看器">× 退出关闭</button>
+  <header class="hero">
+    <div>
+      <div class="eyebrow">LIBERO-Goal · task 9 · v2 deterministic state</div>
+      <h1>每帧多步转移预测可视化</h1>
+      <p class="sub">左：验证集 20 Hz 外部相机视频。右：当前帧的真实 progress、p0（当前帧直接打分）以及 p1..p6（从 <code>t-kL</code> 开始连续 k 段 action block 转移到当前帧的预测）。页面下方有两个坐标轴：progress 与 7D state 的真实/预测曲线；最下方另有单步动作扰动测试（correct / opposite / random）与 latent 差距曲线 / 16×16 token 热图。</p>
+    </div>
+    <div class="chips" id="summaryChips"></div>
+  </header>
+
+  <div class="banner" id="modeBanner"></div>
+
+  <div class="toolbar">
+    <button class="btn" id="prevBtn" type="button">← 上一个</button>
+    <select class="select" id="episodeSelect" aria-label="选择验证 episode"></select>
+    <button class="btn" id="nextBtn" type="button">下一个 →</button>
+    <label class="ctl">转移长度 L
+      <select class="select small" id="lSelect" aria-label="选择动作块长度 L"></select>
+    </label>
+    <label class="ctl">步长 <span id="stepReadout" style="color:#344054;font-variant-numeric:tabular-nums">0</span></label>
+    <label class="ctl">速度
+      <select id="speed" class="select small" aria-label="播放速度">
+        <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option><option value="2">2×</option>
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" id="loop"> 循环</label>
+    <div class="spacer"></div>
+    <span class="toolbar-right">视频：external camera · 20 Hz</span>
+  </div>
+
+  <section class="grid">
+    <div class="video-card card">
+      <div class="video-wrap">
+        <video id="video" playsinline preload="auto"></video>
+        <div class="video-gradient"></div>
+        <div class="video-top">
+          <span class="vbadge" id="videoEp">EP 428</span>
+          <span class="vbadge dark" id="videoStep">step 0 / 0</span>
+        </div>
+        <div class="video-bottom">
+          <div>
+            <span class="score-label">true progress</span>
+            <div class="score-value" id="bigTrue">0.000</div>
+          </div>
+          <div class="score-right">
+            <span class="score-label">p0 direct</span>
+            <div class="score-value" id="bigP0">0.000</div>
+          </div>
+        </div>
+      </div>
+      <div class="video-controls">
+        <button class="btn primary" id="playBtn" type="button">▶ 播放</button>
+        <span class="time" id="timeReadout">0.00 / 0.00 s</span>
+      </div>
+      <div class="slider-row">
+        <span>0</span>
+        <input id="stepSlider" type="range" min="0" max="0" value="0" aria-label="拖动当前帧">
+        <span id="stepMax">0</span>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="card">
+        <h2 id="sideTitle">验证 episode 428 · 当前帧</h2>
+        <p class="side-sub" id="sideSub"></p>
+        <div class="stats" id="epStats"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>情况</th><th>起始帧</th><th>预测</th><th>真实</th><th>|误差|</th></tr></thead>
+            <tbody id="predTable"></tbody>
+          </table>
+        </div>
+        <p class="note" id="tableNote"></p>
+      </div>
+    </aside>
+  </section>
+
+  <section class="chart-card card">
+    <div class="chart-head">
+      <div>
+        <h2>progress 曲线：真实 vs 各起点转移预测</h2>
+        <p class="chart-sub" id="chartSub"></p>
+      </div>
+      <div>
+        <div class="legend" id="legend"></div>
+        <div class="legend-actions">
+          <button class="btn small" id="showAllLines" type="button">全选</button>
+          <button class="btn small" id="showDefaultLines" type="button">默认（true+p0+p1）</button>
+        </div>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <svg class="chart-svg" id="chart" viewBox="0 0 1320 340" role="slider" tabindex="0" aria-label="拖动曲线上的 playhead 以拖动视频"></svg>
+    </div>
+    <p class="chart-help"><strong>拖动竖线/点击图表</strong>可跳帧并同步视频；也可以直接拖下面的帧滑条。聚焦图表后用 ←/→ 微调 1 帧，Shift+←/→ 微调 5 帧。</p>
+  </section>
+
+  <section class="chart-card card">
+    <div class="chart-head">
+      <div>
+        <h2>state 坐标轴：真实 vs 预测（确定性积分）</h2>
+        <p class="chart-sub" id="stateChartSub"></p>
+      </div>
+      <div class="state-controls">
+        <label class="ctl">state 维度
+          <select class="select small" id="stateDim" aria-label="选择 state 维度"></select>
+        </label>
+        <div class="legend" id="stateLegend"></div>
+        <div class="legend-actions">
+          <button class="btn small" id="showAllStateLines" type="button">全选</button>
+          <button class="btn small" id="showDefaultStateLines" type="button">默认（true+p1）</button>
+        </div>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <svg class="chart-svg" id="stateChart" viewBox="0 0 1320 340" role="slider" tabindex="0" aria-label="state 曲线；拖动可同步视频"></svg>
+    </div>
+    <p class="chart-help"><strong>state 的预测是精确计算得到的：</strong><code>s_{t+1} = apply_state_delta(s_t, a_t)</code>，没有单独的 state head。因此 p1..p6 与 true 应完全重合（数值误差 < 4e-6）；这里仍把预测画出来用于核对。p0 是当前帧输入 state，不是预测。可切换维度/线，或拖动竖线同步视频。</p>
+  </section>
+
+  <section class="chart-card card">
+    <div class="chart-head">
+      <div>
+        <h2>动作扰动测试：单步 p1 打分</h2>
+        <p class="chart-sub" id="perturbSub"></p>
+      </div>
+      <div>
+        <div class="legend" id="perturbLegend"></div>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <svg class="chart-svg" id="perturbChart" viewBox="0 0 1320 340" role="slider" tabindex="0" aria-label="动作扰动 p1 曲线；拖动可同步视频"></svg>
+    </div>
+    <p class="chart-help"><strong>单步转移（K=1）：</strong>从当前帧 <code>t</code> 之前的 <code>t-L</code> 出发，比较真实动作块 <b>correct</b>、逐元素取反的 <b>opposite</b>、以及从另一个验证窗口随机抽取的同长度动作块 <b>random</b>。state 由扰动动作确定性积分；p1 是目标帧 <code>t</code> 的 value 打分。下表按当前 L 汇总；<b>visual L1</b> 是预测视觉 latent 到真实未来 latent 的距离。</p>
+    <div class="table-wrap" style="margin-top:10px">
+      <table>
+        <thead><tr><th>动作</th><th>p1 MAE</th><th>mean p1</th><th>visual L1</th><th>|Δp| vs correct</th><th>|Δv| vs correct</th><th>correct 更优比例</th></tr></thead>
+        <tbody id="perturbTableBody"></tbody>
+      </table>
+    </div>
+    <p class="note" id="perturbNote"></p>
+    <p class="source">完整 L=1..32 的结果和曲线见 <code>docs/创新点/Task9_VJEPA_AR_Value_v2_动作扰动测试报告.md</code>；原始汇总数据：<a href="action_perturbation.json">action_perturbation.json</a>。</p>
+  </section>
+
+  <section class="chart-card card">
+    <div class="chart-head">
+      <div>
+        <h2>latent 差距：当前帧 s → 目标 s+L</h2>
+        <p class="chart-sub" id="latentSub"></p>
+      </div>
+      <div class="legend" id="latentLegend"></div>
+    </div>
+    <div class="chart-wrap">
+      <svg class="chart-svg" id="latentChart" viewBox="0 0 1320 340" role="slider" tabindex="0" aria-label="latent 差距曲线；拖动可同步视频"></svg>
+    </div>
+    <p class="chart-help"><strong>L1 latent gap：</strong>当前帧 <code>s</code> 的 latent 与动作块输入模型，预测 <code>s+L</code> 的视觉 latent；与真实 <code>s+L</code> visual latent 做 L1（256 tokens × 1408 维）。<b>current</b> 是不加动作的 persistence baseline（当前 latent 直接对真实未来 latent）；correct / opposite / random 是三种动作的结果。曲线按当前 L 汇总，热图显示当前帧的 token 级误差。</p>
+    <div class="latent-heat-grid" id="latentHeatGrid"></div>
+    <div class="heat-legend"><span>0</span><div class="heat-legend-bar"></div><span class="max" id="latentScaleText">—</span></div>
+    <p class="chart-help"><strong>16×16 token 热图：</strong>每个 token 的颜色是该 token 预测值与真实 <code>s+L</code> 值的 L1（对 1408 维取平均，颜色越深误差越大）；四张图共用当前帧的色标（最大值为右侧标注）。当前帧使用 256 个 VJEPA visual tokens；它们按 16×16 网格排列。</p>
+  </section>
+
+  <section class="method">
+    <h2>这张图怎么读</h2>
+    <div class="method-grid">
+      <div>
+        <h3>p0：当前帧直接打分</h3>
+        <p>p0(t) 只用当前帧的视觉 latent <code>v_t</code> 与当前 7D state <code>s_t</code>，不输入动作、不预测未来。</p>
+      </div>
+      <div>
+        <h3>p_k：从过去转移到现在</h3>
+        <p>p_k(t) = 从帧 <code>t-kL</code> 开始，连续执行 k 段长度为 L 的 action block，最后一步的 value 输出。每段都使用视频中对应动作，state 由确定性积分得到（下方 state 坐标轴展示），视觉 latent 由模型预测。</p>
+      </div>
+      <div>
+        <h3>L 的选择</h3>
+        <p>默认 <b>L=1</b>：每帧一步转移。另有 <b>L=8</b>：短块诊断。v2 训练使用 <b>L=10..32</b>，所以 L=1 和 L=8 都是训练外分布；切到 L=10/16/24/32 看训练分布。</p>
+      </div>
+      <div>
+        <h3>边界</h3>
+        <p>只显示 428–432 的 445 个验证帧；真实 progress 是 Yuheng-4B 伪标签，不是人工逐帧真值。没有独立 test。</p>
+      </div>
+    </div>
+    <p class="source">模型：<code>task9_vjepa_value_v2_seed0_best.pt</code> · 验证集：ep 428–432 · 数据：<code>task9_20hz</code> · 预测快照：<a href="data.json">data.json</a></p>
+  </section>
+</div>
+
+<script>
+const DATA = __DATA_JSON__;
+const NS = "http://www.w3.org/2000/svg";
+const W = 1320, H = 340, M = {l:60, r:28, t:38, b:50};
+const PW = W - M.l - M.r, PH = H - M.t - M.b;
+const FPS = DATA.fps;
+const K = DATA.K;
+const COLORS = ["#2563eb", "#dc2626", "#d97706", "#7c3aed", "#059669", "#db2777", "#0891b2"];
+const byId = new Map(DATA.episodes.map(e => [e.id, e]));
+const globalToVal = new Map(DATA.frame_global.map((g, i) => [g, i]));
+const el = id => document.getElementById(id);
+
+const video = el("video");
+const chart = el("chart");
+const stateChart = el("stateChart");
+const summaryChips = el("summaryChips");
+const modeBanner = el("modeBanner");
+const episodeSelect = el("episodeSelect");
+const lSelect = el("lSelect");
+const stepSlider = el("stepSlider");
+const predTable = el("predTable");
+const sideTitle = el("sideTitle");
+const sideSub = el("sideSub");
+const epStats = el("epStats");
+const tableNote = el("tableNote");
+const chartSub = el("chartSub");
+const legend = el("legend");
+const playBtn = el("playBtn");
+const speedSel = el("speed");
+const loopBox = el("loop");
+const bigTrue = el("bigTrue");
+const bigP0 = el("bigP0");
+const videoStep = el("videoStep");
+const videoEp = el("videoEp");
+const stepReadout = el("stepReadout");
+const stepMax = el("stepMax");
+const timeReadout = el("timeReadout");
+const chartSub2 = el("chartSub");
+const stateDimSelect = el("stateDim");
+const stateLegend = el("stateLegend");
+const stateChartSub = el("stateChartSub");
+const perturbChart = el("perturbChart");
+const perturbLegend = el("perturbLegend");
+const perturbSub = el("perturbSub");
+const perturbTableBody = el("perturbTableBody");
+const perturbNote = el("perturbNote");
+const latentChart = el("latentChart");
+const latentLegend = el("latentLegend");
+const latentSub = el("latentSub");
+const latentHeatGrid = el("latentHeatGrid");
+const latentScaleText = el("latentScaleText");
+
+let currentEp = null;
+let currentL = DATA.default_L;
+let currentStep = 0;
+const visibleLines = new Set(["true", "p0", "p1"]);
+let dragging = false;
+let resumeAfterDrag = false;
+let fallbackTried = false;
+let cursorEls = {};
+let lineEls = {};
+let stateCursorEls = {};
+let stateLineEls = {};
+let stateDimIndex = 0;
+let stateLo = 0;
+let stateHi = 1;
+let rowEls = [];
+const stateVisible = new Set(["true", "p1"]);
+const PERTURB_COLORS = {true:"#111827", correct:"#059669", opposite:"#dc2626", random:"#d97706"};
+const PERTURB_LABELS = {true:"真实 progress", correct:"correct p1", opposite:"opposite p1", random:"random p1"};
+const perturbVisible = new Set(["true", "correct", "opposite", "random"]);
+let perturbLineEls = {};
+let perturbCursorEls = {};
+const LATENT_VARIANTS = ["current", "correct", "opposite", "random"];
+const LATENT_LABELS = {current:"current（无动作）", correct:"correct", opposite:"opposite", random:"random"};
+const LATENT_COLORS = {current:"#7f8c8d", correct:"#059669", opposite:"#dc2626", random:"#d97706"};
+const HEAT_STOPS = [[247,251,255],[222,235,247],[198,219,239],[158,202,225],[107,174,214],[66,146,198],[33,113,181],[8,81,156],[8,48,107]];
+function heatColor(t) {
+  t = Math.max(0, Math.min(1, t)) * (HEAT_STOPS.length - 1);
+  const i = Math.min(Math.floor(t), HEAT_STOPS.length - 2), f = t - i;
+  const a = HEAT_STOPS[i], b = HEAT_STOPS[i + 1];
+  return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)},${Math.round(a[1] + (b[1] - a[1]) * f)},${Math.round(a[2] + (b[2] - a[2]) * f)})`;
+}
+const HEAT_PALETTE = Array.from({length:256}, (_, i) => heatColor(i / 255));
+let latentCursorEls = {};
+let latentLo = 0;
+let latentHi = 1;
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (v, n=3) => Number(v).toFixed(n);
+const pad = (v) => v === null || v === undefined ? "—" : fmt(v, 3);
+const isOodL = L => L < 10;
+const svgEl = (tag, attrs={}, text) => {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const addSvg = (parent, tag, attrs={}, text) => { const n = svgEl(tag, attrs, text); parent.appendChild(n); return n; };
+const xPos = (ep, step) => M.l + clamp(step, 0, ep.length - 1) / Math.max(1, ep.length - 1) * PW;
+const yPos = v => M.t + (1 - clamp(v, 0, 1)) * PH;
+const valIndexOf = (ep, step) => globalToVal.get(ep.offset + step);
+const trueAt = step => DATA.true_progress[valIndexOf(currentEp, step)];
+const predAt = (ep, step, k, L) => {
+  const vi = valIndexOf(ep, step);
+  if (vi === undefined) return null;
+  const v = DATA.preds[String(L)][vi][k];
+  return (v === null || v === undefined || Number.isNaN(v)) ? null : v;
+};
+const stateName = () => DATA.state_dim_names[stateDimIndex] || "x";
+const stateTrueAt = step => {
+  const vi = valIndexOf(currentEp, step);
+  if (vi === undefined) return null;
+  const v = DATA.state_true[vi][stateDimIndex];
+  return (v === null || v === undefined || Number.isNaN(v)) ? null : v;
+};
+const statePredAt = (ep, step, k, L, dim=stateDimIndex) => {
+  const vi = valIndexOf(ep, step);
+  if (vi === undefined) return null;
+  const v = DATA.state_pred[String(L)][vi][k][dim];
+  return (v === null || v === undefined || Number.isNaN(v)) ? null : v;
+};
+const perturbAt = (step, variant) => {
+  const vi = valIndexOf(currentEp, step);
+  if (vi === undefined) return null;
+  const i = DATA.action_test.variants.indexOf(variant);
+  if (i < 0) return null;
+  const v = DATA.action_test.values[String(currentL)][vi][i];
+  return (v === null || v === undefined || Number.isNaN(v)) ? null : v;
+};
+const latentGapAt = (step, variant) => {
+  const vi = valIndexOf(currentEp, step);
+  if (vi === undefined) return null;
+  const i = LATENT_VARIANTS.indexOf(variant);
+  if (i < 0) return null;
+  const v = DATA.latent_test.values[String(currentL)][vi][i];
+  return (v === null || v === undefined || Number.isNaN(v)) ? null : v;
+};
+const latentMapAt = (step) => {
+  const vi = valIndexOf(currentEp, step);
+  if (vi === undefined) return null;
+  const b64 = DATA.latent_test.maps[String(currentL)][vi];
+  const scale = DATA.latent_test.scale[String(currentL)][vi];
+  if (b64 === null || b64 === undefined || scale === null || scale === undefined) return null;
+  return {b64, scale, values: DATA.latent_test.values[String(currentL)][vi]};
+};
+const decodeBase64 = (b64) => {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+};
+const latentYPos = v => M.t + (1 - clamp((v - latentLo) / ((latentHi - latentLo) || 1), 0, 1)) * PH;
+function latentLinePath(names) {
+  let d = "", pen = false;
+  names.forEach((v, i) => {
+    if (v === null || v === undefined) { pen = false; return; }
+    d += (pen ? " L " : " M ") + xPos(currentEp, i).toFixed(2) + " " + latentYPos(v).toFixed(2);
+    pen = true;
+  });
+  return d;
+}
+
+function linePath(values) {
+  let d = "", pen = false;
+  values.forEach((v, i) => {
+    if (v === null || v === undefined) { pen = false; return; }
+    d += (pen ? " L " : " M ") + xPos(currentEp, i).toFixed(2) + " " + yPos(v).toFixed(2);
+    pen = true;
+  });
+  return d;
+}
+
+const stateYPos = v => M.t + (1 - clamp((v - stateLo) / ((stateHi - stateLo) || 1), 0, 1)) * PH;
+function stateLinePath(values) {
+  let d = "", pen = false;
+  values.forEach((v, i) => {
+    if (v === null || v === undefined) { pen = false; return; }
+    d += (pen ? " L " : " M ") + xPos(currentEp, i).toFixed(2) + " " + stateYPos(v).toFixed(2);
+    pen = true;
+  });
+  return d;
+}
+
+function buildSelects() {
+  for (const ep of DATA.episodes) {
+    const opt = document.createElement("option");
+    opt.value = String(ep.id);
+    opt.textContent = `ep ${ep.id} · ${ep.length} steps`;
+    episodeSelect.appendChild(opt);
+  }
+  for (const L of DATA.L_options) {
+    const opt = document.createElement("option");
+    opt.value = String(L);
+    opt.textContent = isOodL(L) ? (L === 1 ? "L=1（逐帧，训练外）" : `L=${L}（训练外）`) : `L=${L}（训练分布）`;
+    lSelect.appendChild(opt);
+  }
+  lSelect.value = String(DATA.default_L);
+}
+
+function buildStateDimOptions() {
+  DATA.state_dim_names.forEach((name, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = name;
+    stateDimSelect.appendChild(opt);
+  });
+  stateDimSelect.value = String(stateDimIndex);
+}
+
+function buildStateLegend() {
+  const items = [["true", "#111827", "真实 state"], ["p0", COLORS[0], "p0 当前（输入）"]];
+  for (let k = 1; k <= K; k++) items.push([`p${k}`, COLORS[k], `p${k} 预测`]);
+  for (const [name, color, label] of items) {
+    const lab = document.createElement("label");
+    lab.className = "legend-item";
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = stateVisible.has(name); cb.dataset.stateLine = name;
+    cb.addEventListener("change", () => setStateLineVisible(name, cb.checked));
+    const sw = document.createElement("span");
+    sw.className = "sw-line";
+    sw.style.background = name === "true" ? "repeating-linear-gradient(90deg,#111827 0 7px,transparent 7px 12px)" : color;
+    lab.append(cb, sw, document.createTextNode(label));
+    stateLegend.appendChild(lab);
+  }
+}
+
+function setStateLineVisible(name, on) {
+  if (on) stateVisible.add(name); else stateVisible.delete(name);
+  if (stateLineEls[name]) stateLineEls[name].style.display = on ? "" : "none";
+}
+
+function syncStateLegend() {
+  stateLegend.querySelectorAll("input[data-state-line]").forEach(cb => { cb.checked = stateVisible.has(cb.dataset.stateLine); });
+}
+
+function applyStateLegend() {
+  for (const [name, path] of Object.entries(stateLineEls)) path.style.display = stateVisible.has(name) ? "" : "none";
+}
+
+function buildPerturbLegend() {
+  for (const name of ["true", "correct", "opposite", "random"]) {
+    const lab = document.createElement("label");
+    lab.className = "legend-item";
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = perturbVisible.has(name); cb.dataset.perturbLine = name;
+    cb.addEventListener("change", () => setPerturbLineVisible(name, cb.checked));
+    const sw = document.createElement("span");
+    sw.className = "sw-line";
+    const color = PERTURB_COLORS[name];
+    sw.style.background = name === "true" ? "repeating-linear-gradient(90deg,#111827 0 7px,transparent 7px 12px)" : color;
+    lab.append(cb, sw, document.createTextNode(PERTURB_LABELS[name]));
+    perturbLegend.appendChild(lab);
+  }
+}
+
+function setPerturbLineVisible(name, on) {
+  if (on) perturbVisible.add(name); else perturbVisible.delete(name);
+  if (perturbLineEls[name]) perturbLineEls[name].style.display = on ? "" : "none";
+}
+
+function syncPerturbLegend() {
+  perturbLegend.querySelectorAll("input[data-perturb-line]").forEach(cb => { cb.checked = perturbVisible.has(cb.dataset.perturbLine); });
+}
+
+function applyPerturbLegend() {
+  for (const [name, path] of Object.entries(perturbLineEls)) path.style.display = perturbVisible.has(name) ? "" : "none";
+}
+
+function buildPerturbTable() {
+  const m = DATA.action_test.metrics[String(currentL)];
+  perturbTableBody.innerHTML = "";
+  if (!m) return;
+  for (const v of DATA.action_test.variants) {
+    const tr = document.createElement("tr");
+    const td0 = document.createElement("td");
+    const dot = document.createElement("span"); dot.className = "dot"; dot.style.background = PERTURB_COLORS[v];
+    td0.append(dot, document.createTextNode(PERTURB_LABELS[v]));
+    tr.appendChild(td0);
+    const vals = [
+      fmt(m.variants[v].p1_mae, 3),
+      fmt(m.variants[v].p1_mean, 3),
+      fmt(m.variants[v].visual_l1, 3),
+      v === "correct" ? "0" : fmt(m.sensitivity[v].p_abs, 3),
+      v === "correct" ? "0" : fmt(m.sensitivity[v].visual_shift, 3),
+      v === "correct" ? "—" : `${(100 * m.sensitivity[v].frac_correct_better).toFixed(1)}%`,
+    ];
+    for (const x of vals) { const td = document.createElement("td"); td.textContent = x; tr.appendChild(td); }
+    perturbTableBody.appendChild(tr);
+  }
+}
+
+function updatePerturbNote() {
+  const m = DATA.action_test.metrics[String(currentL)];
+  if (!m) { perturbNote.textContent = ""; return; }
+  const c = m.variants.correct, o = m.variants.opposite, r = m.variants.random;
+  const so = m.sensitivity.opposite, sr = m.sensitivity.random;
+  const visSpread = Math.max(c.visual_l1, o.visual_l1, r.visual_l1) - Math.min(c.visual_l1, o.visual_l1, r.visual_l1);
+  const valueSensitive = c.p1_mae < o.p1_mae && c.p1_mae < r.p1_mae;
+  perturbNote.innerHTML = `<strong>L=${currentL}（n=${m.n}）：</strong> ` +
+    `correct p1 MAE <b>${fmt(c.p1_mae, 3)}</b>，opposite <b>${fmt(o.p1_mae, 3)}</b>，random <b>${fmt(r.p1_mae, 3)}</b>；` +
+    `correct p1 更优比例：vs opposite <b>${(100 * so.frac_correct_better).toFixed(1)}%</b>，vs random <b>${(100 * sr.frac_correct_better).toFixed(1)}%</b>。` +
+    `opposite 的 mean p1 从 ${fmt(c.p1_mean, 3)} 变为 ${fmt(o.p1_mean, 3)}；` +
+    `visual L1：correct ${fmt(c.visual_l1, 3)} / opposite ${fmt(o.visual_l1, 3)} / random ${fmt(r.visual_l1, 3)}（差 ${fmt(visSpread, 3)}）。` +
+    (valueSensitive ? ` <b>value 打分对动作敏感</b>；` : ` <b>当前 L 下 value 动作分离度弱（correct 未同时优于 opposite/random）</b>；`) +
+    (visSpread < 0.005 ? `<b>visual latent 对动作几乎不敏感</b>。` : `visual latent 对动作的差异较小。`);
+}
+
+function buildLegend() {
+  const items = [["true", "#111827", "真实 progress"], ["p0", COLORS[0], "p0 当前帧"]];
+  for (let k = 1; k <= K; k++) items.push([`p${k}`, COLORS[k], `p${k}`]);
+  for (const [name, color, label] of items) {
+    const lab = document.createElement("label");
+    lab.className = "legend-item";
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = visibleLines.has(name); cb.dataset.line = name;
+    cb.addEventListener("change", () => setLineVisible(name, cb.checked));
+    const sw = document.createElement("span");
+    sw.className = "sw-line"; sw.style.background = color;
+    lab.append(cb, sw, document.createTextNode(label));
+    legend.appendChild(lab);
+  }
+}
+
+function setLineVisible(name, on) {
+  if (on) visibleLines.add(name); else visibleLines.delete(name);
+  if (lineEls[name]) lineEls[name].style.display = on ? "" : "none";
+}
+
+function syncLegend() {
+  legend.querySelectorAll("input[data-line]").forEach(cb => { cb.checked = visibleLines.has(cb.dataset.line); });
+}
+
+function applyLegend() {
+  for (const [name, path] of Object.entries(lineEls)) path.style.display = visibleLines.has(name) ? "" : "none";
+}
+
+function buildRows() {
+  predTable.innerHTML = "";
+  rowEls = [];
+  for (let k = 0; k <= K; k++) {
+    const tr = document.createElement("tr");
+    if (k === 0) tr.className = "p0";
+    const td0 = document.createElement("td");
+    const dot = document.createElement("span"); dot.className = "dot";
+    dot.style.background = k === 0 ? COLORS[0] : (COLORS[k] || "#888");
+    const lab = document.createElement("span");
+    td0.append(dot, lab);
+    tr.append(td0);
+    for (let j = 0; j < 4; j++) tr.appendChild(document.createElement("td"));
+    predTable.appendChild(tr);
+    rowEls.push({tr, lab, tds: [...tr.children].slice(1)});
+  }
+}
+
+function updateHeader() {
+  const d = DATA.metrics;
+  summaryChips.innerHTML = "";
+  const items = [
+    ["v2", "deterministic state"],
+    [fmt(d.dense_p0_mae, 3), "dense p0 MAE"],
+    [fmt(d.dense_p0_pearson, 3), "dense p0 Pearson"],
+    ["445", "validation frames"],
+  ];
+  if (d.state_closure_max !== undefined) items.push([Number(d.state_closure_max).toExponential(1), "state closure max"]);
+  for (const [v, k] of items) {
+    const c = document.createElement("span"); c.className = "chip";
+    const s = document.createElement("strong"); s.textContent = v;
+    c.append(s, document.createTextNode(k)); summaryChips.appendChild(c);
+  }
+}
+
+function updateBanner() {
+  if (isOodL(currentL)) {
+    modeBanner.className = "banner ood";
+    if (currentL === 1) {
+      modeBanner.innerHTML = "<strong>当前 L=1：每帧一步转移。</strong> 这正好对应“上一帧 → 当前帧”，但 v2 训练使用的是 <b>L=10..32</b>；L=1 是训练外诊断，p1..p6 只能作为压力测试。切到 L=24 可看训练分布。";
+    } else {
+      modeBanner.innerHTML = `<strong>当前 L=${currentL}：训练外诊断。</strong> v2 训练使用 <b>L=10..32</b>，训练集里最小的块长是 10；L=${currentL} 比最小训练块长更短，属于分布外。p1..p6 只能作为压力测试。切到 L=10/16/24/32 看训练分布。`;
+    }
+  } else {
+    modeBanner.className = "banner train";
+    modeBanner.innerHTML = `<strong>当前 L=${currentL}：训练分布内。</strong> p_k 从 <code>t-${currentL}k</code> 开始，连续 k 段长度为 ${currentL} 的 action block 转移到当前帧。`;
+  }
+}
+
+function updateSide() {
+  const ep = currentEp;
+  const vi = valIndexOf(ep, currentStep);
+  const trueVal = DATA.true_progress[vi];
+  const p0 = predAt(ep, currentStep, 0, currentL);
+  const m = DATA.metrics.mae_by_L_k[String(currentL)] || {};
+  sideTitle.textContent = `验证 episode ${ep.id} · 当前帧 ${currentStep}`;
+  sideSub.textContent = `真实 progress = ${fmt(trueVal)}；表格每一行是当前帧的一种预测，p0 直接看当前帧，p1..p6 从过去帧转移。当前 L=${currentL}${isOodL(currentL) ? "（训练外诊断）" : "（训练分布）"}。`;
+  epStats.innerHTML = "";
+  const stats = [
+    ["当前帧", `${currentStep} / ${ep.length - 1}`],
+    ["真实 progress", fmt(trueVal)],
+    ["p0 direct", pad(p0)],
+    [`p1 MAE (L=${currentL})`, m["1"] === undefined ? "—" : fmt(m["1"], 3)],
+  ];
+  for (const [k, v] of stats) {
+    const d = document.createElement("div"); d.className = "stat";
+    const kk = document.createElement("span"); kk.className = "k"; kk.textContent = k;
+    const vv = document.createElement("span"); vv.className = "v"; vv.textContent = v;
+    d.append(kk, vv); epStats.appendChild(d);
+  }
+  for (let k = 0; k <= K; k++) {
+    const row = rowEls[k];
+    const start = currentStep - k * currentL;
+    const pred = start < 0 ? null : predAt(ep, currentStep, k, currentL);
+    row.tr.children[0].querySelector("span:last-child").textContent =
+      k === 0 ? "p0 · 当前帧直接打分" : (k === 1 ? (currentL === 1 ? "p1 · 上一帧 → 当前" : "p1 · 上一动作块 → 当前") : `p${k} · 前 ${k} 段 → 当前`);
+    row.tds[0].textContent = start < 0 ? "—" : String(start);
+    row.tds[1].textContent = pred === null ? "—" : fmt(pred);
+    row.tds[2].textContent = fmt(trueVal);
+    row.tds[3].textContent = pred === null ? "—" : fmt(Math.abs(pred - trueVal));
+  }
+  tableNote.textContent = `起始帧 = 当前帧 − k·L。p0 的起始帧就是当前帧。` +
+    (currentL === 1 ? " L=1 时 p1 是“上一帧→当前”，p2 是“前两帧→当前”，依此类推。" : " L>1 时每段是长度为 L 的动作块，起始帧可能落在一个块边界。");
+  stepMax.textContent = String(ep.length - 1);
+  stepSlider.max = String(ep.length - 1);
+  stepReadout.textContent = String(currentStep);
+  bigTrue.textContent = fmt(trueVal);
+  bigP0.textContent = p0 === null ? "—" : fmt(p0);
+  videoStep.textContent = `step ${currentStep} / ${ep.length - 1}`;
+  videoEp.textContent = `EP ${ep.id}`;
+  chartSub.textContent = `L=${currentL} · ${ep.length} 帧 · p_k(t) 从 t-kL 开始转移；实线为真实 progress，彩色为 p0..p6。`;
+}
+
+function drawChart() {
+  const ep = currentEp;
+  chart.replaceChildren();
+  lineEls = {};
+  chart.setAttribute("aria-valuemin", "0");
+  chart.setAttribute("aria-valuemax", String(ep.length - 1));
+  addSvg(chart, "rect", {x:0, y:0, width:W, height:H, fill:"#ffffff"});
+  const axis = addSvg(chart, "g", {class:"axis"});
+  for (const t of [0,0.2,0.4,0.6,0.8,1.0]) {
+    const y = yPos(t);
+    addSvg(axis, "line", {x1:M.l, x2:W-M.r, y1:y, y2:y, class:"grid"});
+    addSvg(axis, "text", {x:M.l-10, y:y+4, "text-anchor":"end", class:"tick"}, t.toFixed(1));
+  }
+  const tickStep = ep.length > 105 ? 20 : 10;
+  for (let t = 0; t <= ep.length - 1; t += tickStep) {
+    const x = xPos(ep, t);
+    addSvg(axis, "line", {x1:x, x2:x, y1:M.t, y2:M.t+PH, class:"grid"});
+    addSvg(axis, "text", {x, y:M.t+PH+21, "text-anchor":"middle", class:"tick"}, String(t));
+  }
+  addSvg(axis, "line", {x1:M.l, x2:M.l, y1:M.t, y2:M.t+PH, class:"axis-line"});
+  addSvg(axis, "line", {x1:M.l, x2:W-M.r, y1:M.t+PH, y2:M.t+PH, class:"axis-line"});
+  addSvg(axis, "text", {x:M.l+PW/2, y:H-10, "text-anchor":"middle", class:"title"}, "20 Hz frame");
+  addSvg(axis, "text", {x:18, y:M.t+PH/2, "text-anchor":"middle", class:"title", transform:`rotate(-90 18 ${M.t+PH/2})`}, "progress");
+  // true line
+  const tv = []; for (let s = 0; s < ep.length; s++) tv.push(trueAt(s));
+  lineEls["true"] = addSvg(chart, "path", {d: linePath(tv), class:"true-line"});
+  // p0..p6
+  for (let k = 0; k <= K; k++) {
+    const vv = []; for (let s = 0; s < ep.length; s++) vv.push(predAt(ep, s, k, currentL));
+    lineEls[`p${k}`] = addSvg(chart, "path", {d: linePath(vv), fill:"none", stroke:COLORS[k], "stroke-width": k === 0 ? 2.5 : 1.4, "stroke-linejoin":"round", "stroke-linecap":"round", opacity: k === 0 ? 1 : .8});
+  }
+  applyLegend();
+  // cursor
+  const group = addSvg(chart, "g");
+  const line = addSvg(group, "line", {class:"cursor-line", y1:M.t, y2:M.t+PH});
+  const labelGroup = addSvg(group, "g");
+  const bg = addSvg(labelGroup, "rect", {class:"cursor-label-bg", rx:7, height:22, width:88});
+  const txt = addSvg(labelGroup, "text", {class:"cursor-label-text", y:15});
+  addSvg(chart, "rect", {x:0, y:0, width:W, height:H, class:"hit-area"});
+  cursorEls = {line, labelGroup, bg, txt};
+  updateCursor();
+}
+
+function updateCursor() {
+  if (!currentEp || !cursorEls.line) return;
+  const x = xPos(currentEp, currentStep);
+  cursorEls.line.setAttribute("x1", x); cursorEls.line.setAttribute("x2", x);
+  let lx = x + 10; if (lx + 88 > W - M.r) lx = x - 88 - 10;
+  cursorEls.bg.setAttribute("x", lx); cursorEls.bg.setAttribute("y", M.t + 5);
+  cursorEls.txt.setAttribute("x", lx + 44); cursorEls.txt.setAttribute("y", M.t + 21);
+  cursorEls.txt.textContent = `frame ${currentStep}`;
+}
+
+function drawStateChart() {
+  const ep = currentEp;
+  stateChart.replaceChildren();
+  stateLineEls = {};
+  stateChart.setAttribute("aria-valuemin", "0");
+  stateChart.setAttribute("aria-valuemax", String(ep.length - 1));
+  addSvg(stateChart, "rect", {x:0, y:0, width:W, height:H, fill:"#ffffff"});
+  const vals = [];
+  for (let s = 0; s < ep.length; s++) {
+    const v = stateTrueAt(s); if (v !== null && v !== undefined) vals.push(v);
+  }
+  for (let k = 0; k <= K; k++) {
+    for (let s = 0; s < ep.length; s++) {
+      const v = statePredAt(ep, s, k, currentL);
+      if (v !== null && v !== undefined) vals.push(v);
+    }
+  }
+  let lo = vals.length ? Math.min(...vals) : 0;
+  let hi = vals.length ? Math.max(...vals) : 1;
+  let span = hi - lo;
+  if (!(span > 1e-9)) {
+    const c = (lo + hi) / 2;
+    span = Math.max(1e-3, Math.abs(c) * 0.02, 1);
+    lo = c - span / 2; hi = c + span / 2;
+  } else {
+    const padY = span * 0.08;
+    lo -= padY; hi += padY;
+  }
+  stateLo = lo; stateHi = hi;
+  const axis = addSvg(stateChart, "g", {class:"axis"});
+  const yTick = 4;
+  for (let i = 0; i <= yTick; i++) {
+    const v = stateLo + (stateHi - stateLo) * i / yTick;
+    const y = stateYPos(v);
+    addSvg(axis, "line", {x1:M.l, x2:W-M.r, y1:y, y2:y, class:"grid"});
+    addSvg(axis, "text", {x:M.l-10, y:y+4, "text-anchor":"end", class:"tick"}, v.toFixed(3));
+  }
+  const tickStep = ep.length > 105 ? 20 : 10;
+  for (let t = 0; t <= ep.length - 1; t += tickStep) {
+    const x = xPos(ep, t);
+    addSvg(axis, "line", {x1:x, x2:x, y1:M.t, y2:M.t+PH, class:"grid"});
+    addSvg(axis, "text", {x, y:M.t+PH+21, "text-anchor":"middle", class:"tick"}, String(t));
+  }
+  addSvg(axis, "line", {x1:M.l, x2:M.l, y1:M.t, y2:M.t+PH, class:"axis-line"});
+  addSvg(axis, "line", {x1:M.l, x2:W-M.r, y1:M.t+PH, y2:M.t+PH, class:"axis-line"});
+  addSvg(axis, "text", {x:M.l+PW/2, y:H-10, "text-anchor":"middle", class:"title"}, "20 Hz frame");
+  addSvg(axis, "text", {x:18, y:M.t+PH/2, "text-anchor":"middle", class:"title", transform:`rotate(-90 18 ${M.t+PH/2})`}, stateName());
+  // p0..p6 predictions; true is dashed and drawn last so overlap remains visible.
+  for (let k = 0; k <= K; k++) {
+    const vv = []; for (let s = 0; s < ep.length; s++) vv.push(statePredAt(ep, s, k, currentL));
+    stateLineEls[`p${k}`] = addSvg(stateChart, "path", {d: stateLinePath(vv), fill:"none", stroke:COLORS[k], "stroke-width": k === 0 ? 2.5 : 1.4, "stroke-linejoin":"round", "stroke-linecap":"round", opacity: k === 0 ? 1 : .8});
+  }
+  const tv = []; for (let s = 0; s < ep.length; s++) tv.push(stateTrueAt(s));
+  stateLineEls["true"] = addSvg(stateChart, "path", {d: stateLinePath(tv), class:"true-line", "stroke-width":2.7, "stroke-dasharray":"7 5", opacity:.95});
+  applyStateLegend();
+  const group = addSvg(stateChart, "g");
+  const line = addSvg(group, "line", {class:"cursor-line", y1:M.t, y2:M.t+PH});
+  const labelGroup = addSvg(group, "g");
+  const bg = addSvg(labelGroup, "rect", {class:"cursor-label-bg", rx:7, height:22, width:88});
+  const txt = addSvg(labelGroup, "text", {class:"cursor-label-text", y:15});
+  addSvg(stateChart, "rect", {x:0, y:0, width:W, height:H, class:"hit-area"});
+  stateCursorEls = {line, labelGroup, bg, txt};
+  updateStateCursor();
+}
+
+function updateStateCursor() {
+  if (!currentEp || !stateCursorEls.line) return;
+  const x = xPos(currentEp, currentStep);
+  stateCursorEls.line.setAttribute("x1", x); stateCursorEls.line.setAttribute("x2", x);
+  let lx = x + 10; if (lx + 88 > W - M.r) lx = x - 88 - 10;
+  stateCursorEls.bg.setAttribute("x", lx); stateCursorEls.bg.setAttribute("y", M.t + 5);
+  stateCursorEls.txt.setAttribute("x", lx + 44); stateCursorEls.txt.setAttribute("y", M.t + 21);
+  stateCursorEls.txt.textContent = `frame ${currentStep}`;
+  const vt = stateTrueAt(currentStep);
+  const vp1 = statePredAt(currentEp, currentStep, 1, currentL);
+  const closure = DATA.metrics.state_closure_max;
+  stateChartSub.textContent = `L=${currentL} · 维度 ${stateName()} · 当前 true=${pad(vt)}，p1=${pad(vp1)} · state closure max=${closure === undefined ? "—" : Number(closure).toExponential(1)}`;
+}
+
+function drawPerturbChart() {
+  const ep = currentEp;
+  perturbChart.replaceChildren();
+  perturbLineEls = {};
+  perturbChart.setAttribute("aria-valuemin", "0");
+  perturbChart.setAttribute("aria-valuemax", String(ep.length - 1));
+  addSvg(perturbChart, "rect", {x:0, y:0, width:W, height:H, fill:"#ffffff"});
+  const axis = addSvg(perturbChart, "g", {class:"axis"});
+  for (const t of [0, 0.2, 0.4, 0.6, 0.8, 1.0]) {
+    const y = yPos(t);
+    addSvg(axis, "line", {x1:M.l, x2:W-M.r, y1:y, y2:y, class:"grid"});
+    addSvg(axis, "text", {x:M.l-10, y:y+4, "text-anchor":"end", class:"tick"}, t.toFixed(1));
+  }
+  const tickStep = ep.length > 105 ? 20 : 10;
+  for (let t = 0; t <= ep.length - 1; t += tickStep) {
+    const x = xPos(ep, t);
+    addSvg(axis, "line", {x1:x, x2:x, y1:M.t, y2:M.t+PH, class:"grid"});
+    addSvg(axis, "text", {x, y:M.t+PH+21, "text-anchor":"middle", class:"tick"}, String(t));
+  }
+  addSvg(axis, "line", {x1:M.l, x2:M.l, y1:M.t, y2:M.t+PH, class:"axis-line"});
+  addSvg(axis, "line", {x1:M.l, x2:W-M.r, y1:M.t+PH, y2:M.t+PH, class:"axis-line"});
+  addSvg(axis, "text", {x:M.l+PW/2, y:H-10, "text-anchor":"middle", class:"title"}, "20 Hz frame");
+  addSvg(axis, "text", {x:18, y:M.t+PH/2, "text-anchor":"middle", class:"title", transform:`rotate(-90 18 ${M.t+PH/2})`}, "progress / p1");
+  for (const name of ["correct", "opposite", "random"]) {
+    const vv = []; for (let s = 0; s < ep.length; s++) vv.push(perturbAt(s, name));
+    perturbLineEls[name] = addSvg(perturbChart, "path", {d: linePath(vv), fill:"none", stroke:PERTURB_COLORS[name], "stroke-width":2.2, "stroke-linejoin":"round", "stroke-linecap":"round"});
+  }
+  const tv = []; for (let s = 0; s < ep.length; s++) tv.push(trueAt(s));
+  perturbLineEls["true"] = addSvg(perturbChart, "path", {d: linePath(tv), class:"true-line", "stroke-width":2.7, "stroke-dasharray":"7 5", opacity:.95});
+  applyPerturbLegend();
+  const group = addSvg(perturbChart, "g");
+  const line = addSvg(group, "line", {class:"cursor-line", y1:M.t, y2:M.t+PH});
+  const labelGroup = addSvg(group, "g");
+  const bg = addSvg(labelGroup, "rect", {class:"cursor-label-bg", rx:7, height:22, width:88});
+  const txt = addSvg(labelGroup, "text", {class:"cursor-label-text", y:15});
+  addSvg(perturbChart, "rect", {x:0, y:0, width:W, height:H, class:"hit-area"});
+  perturbCursorEls = {line, labelGroup, bg, txt};
+  updatePerturbCursor();
+}
+
+function updatePerturbCursor() {
+  if (!currentEp || !perturbCursorEls.line) return;
+  const x = xPos(currentEp, currentStep);
+  perturbCursorEls.line.setAttribute("x1", x); perturbCursorEls.line.setAttribute("x2", x);
+  let lx = x + 10; if (lx + 88 > W - M.r) lx = x - 88 - 10;
+  perturbCursorEls.bg.setAttribute("x", lx); perturbCursorEls.bg.setAttribute("y", M.t + 5);
+  perturbCursorEls.txt.setAttribute("x", lx + 44); perturbCursorEls.txt.setAttribute("y", M.t + 21);
+  perturbCursorEls.txt.textContent = `frame ${currentStep}`;
+  perturbSub.textContent = `L=${currentL} · 单步 K=1（t-L → t） · 当前 true=${pad(trueAt(currentStep))} · correct=${pad(perturbAt(currentStep, "correct"))} · opposite=${pad(perturbAt(currentStep, "opposite"))} · random=${pad(perturbAt(currentStep, "random"))}`;
+}
+
+function buildLatentLegend() {
+  for (const name of LATENT_VARIANTS) {
+    const item = document.createElement("span");
+    item.className = "legend-item";
+    const sw = document.createElement("span");
+    sw.className = "sw-line";
+    sw.style.background = name === "current" ? "repeating-linear-gradient(90deg,#7f8c8d 0 7px,transparent 7px 12px)" : LATENT_COLORS[name];
+    item.append(sw, document.createTextNode(LATENT_LABELS[name]));
+    latentLegend.appendChild(item);
+  }
+}
+
+function buildLatentHeatPanels() {
+  latentHeatGrid.replaceChildren();
+  for (const name of LATENT_VARIANTS) {
+    const panel = document.createElement("div");
+    panel.className = "heat-panel" + (name === "current" ? " current" : "");
+    const head = document.createElement("div"); head.className = "heat-head";
+    const label = document.createElement("span"); label.textContent = LATENT_LABELS[name];
+    const value = document.createElement("strong"); value.id = `heatValue-${name}`; value.textContent = "—";
+    head.append(label, value);
+    const canvas = document.createElement("canvas");
+    canvas.className = "heat-canvas"; canvas.id = `heatCanvas-${name}`; canvas.width = 160; canvas.height = 160;
+    canvas.setAttribute("aria-label", `${name} token latent error`);
+    const sub = document.createElement("div"); sub.className = "heat-sub";
+    sub.textContent = name === "current" ? "无动作 current latent → true s+L" : `${name} action → true s+L`;
+    panel.append(head, canvas, sub);
+    latentHeatGrid.appendChild(panel);
+  }
+}
+
+function drawLatentChart() {
+  const ep = currentEp;
+  latentChart.replaceChildren();
+  latentChart.setAttribute("aria-valuemin", "0");
+  latentChart.setAttribute("aria-valuemax", String(ep.length - 1));
+  addSvg(latentChart, "rect", {x:0, y:0, width:W, height:H, fill:"#ffffff"});
+  const vals = [];
+  for (let s = 0; s < ep.length; s++) for (const v of LATENT_VARIANTS) {
+    const x = latentGapAt(s, v); if (x !== null && x !== undefined) vals.push(x);
+  }
+  let hi = vals.length ? Math.max(...vals) : 1;
+  hi = hi > 1e-9 ? hi * 1.12 : 1;
+  latentLo = 0; latentHi = hi;
+  const axis = addSvg(latentChart, "g", {class:"axis"});
+  for (let i = 0; i <= 4; i++) {
+    const v = latentLo + (latentHi - latentLo) * i / 4;
+    const y = latentYPos(v);
+    addSvg(axis, "line", {x1:M.l, x2:W-M.r, y1:y, y2:y, class:"grid"});
+    addSvg(axis, "text", {x:M.l-10, y:y+4, "text-anchor":"end", class:"tick"}, v.toFixed(3));
+  }
+  const tickStep = ep.length > 105 ? 20 : 10;
+  for (let t = 0; t <= ep.length - 1; t += tickStep) {
+    const x = xPos(ep, t);
+    addSvg(axis, "line", {x1:x, x2:x, y1:M.t, y2:M.t+PH, class:"grid"});
+    addSvg(axis, "text", {x, y:M.t+PH+21, "text-anchor":"middle", class:"tick"}, String(t));
+  }
+  addSvg(axis, "line", {x1:M.l, x2:M.l, y1:M.t, y2:M.t+PH, class:"axis-line"});
+  addSvg(axis, "line", {x1:M.l, x2:W-M.r, y1:M.t+PH, y2:M.t+PH, class:"axis-line"});
+  addSvg(axis, "text", {x:M.l+PW/2, y:H-10, "text-anchor":"middle", class:"title"}, "current / start frame s");
+  addSvg(axis, "text", {x:18, y:M.t+PH/2, "text-anchor":"middle", class:"title", transform:`rotate(-90 18 ${M.t+PH/2})`}, "L1 to true latent s+L");
+  for (const name of LATENT_VARIANTS) {
+    const vv = []; for (let s = 0; s < ep.length; s++) vv.push(latentGapAt(s, name));
+    const attrs = {d: latentLinePath(vv), fill:"none", stroke:LATENT_COLORS[name], "stroke-width":2.0, "stroke-linejoin":"round", "stroke-linecap":"round"};
+    if (name === "current") { attrs["stroke-width"] = 1.8; attrs["stroke-dasharray"] = "6 4"; }
+    addSvg(latentChart, "path", attrs);
+  }
+  const group = addSvg(latentChart, "g");
+  const line = addSvg(group, "line", {class:"cursor-line", y1:M.t, y2:M.t+PH});
+  const labelGroup = addSvg(group, "g");
+  const bg = addSvg(labelGroup, "rect", {class:"cursor-label-bg", rx:7, height:22, width:88});
+  const txt = addSvg(labelGroup, "text", {class:"cursor-label-text", y:15});
+  addSvg(latentChart, "rect", {x:0, y:0, width:W, height:H, class:"hit-area"});
+  latentCursorEls = {line, labelGroup, bg, txt};
+  updateLatentCursor();
+  drawLatentHeat();
+}
+
+function updateLatentCursor() {
+  if (!currentEp || !latentCursorEls.line) return;
+  const x = xPos(currentEp, currentStep);
+  latentCursorEls.line.setAttribute("x1", x); latentCursorEls.line.setAttribute("x2", x);
+  let lx = x + 10; if (lx + 88 > W - M.r) lx = x - 88 - 10;
+  latentCursorEls.bg.setAttribute("x", lx); latentCursorEls.bg.setAttribute("y", M.t + 5);
+  latentCursorEls.txt.setAttribute("x", lx + 44); latentCursorEls.txt.setAttribute("y", M.t + 21);
+  latentCursorEls.txt.textContent = `frame ${currentStep}`;
+  const target = currentStep + currentL;
+  const outside = target >= currentEp.length;
+  latentSub.textContent = `L=${currentL} · 当前输入帧 s=${currentStep} → 目标 s+L=${target}${outside ? "（超出 episode）" : ""} · L1: current=${pad(latentGapAt(currentStep, "current"))} · correct=${pad(latentGapAt(currentStep, "correct"))} · opposite=${pad(latentGapAt(currentStep, "opposite"))} · random=${pad(latentGapAt(currentStep, "random"))}`;
+}
+
+function drawLatentHeat() {
+  const data = latentMapAt(currentStep);
+  if (!data) {
+    for (const name of LATENT_VARIANTS) {
+      const valEl = document.getElementById(`heatValue-${name}`); if (valEl) valEl.textContent = "—";
+      const cv = document.getElementById(`heatCanvas-${name}`); if (cv) {
+        const ctx = cv.getContext("2d"); ctx.fillStyle = "#f8fafc"; ctx.fillRect(0, 0, 160, 160);
+        ctx.fillStyle = "#98a2b3"; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("s+L 超出 episode", 80, 84);
+      }
+    }
+    latentScaleText.textContent = "—";
+    return;
+  }
+  const bytes = decodeBase64(data.b64);
+  for (let k = 0; k < LATENT_VARIANTS.length; k++) {
+    const name = LATENT_VARIANTS[k];
+    const valEl = document.getElementById(`heatValue-${name}`); if (valEl) valEl.textContent = fmt(data.values[k], 3);
+    const cv = document.getElementById(`heatCanvas-${name}`); if (!cv) continue;
+    const ctx = cv.getContext("2d"); ctx.clearRect(0, 0, 160, 160);
+    const off = k * 256;
+    for (let i = 0; i < 256; i++) {
+      ctx.fillStyle = HEAT_PALETTE[bytes[off + i]];
+      ctx.fillRect((i % 16) * 10, Math.floor(i / 16) * 10, 10, 10);
+    }
+  }
+  latentScaleText.textContent = fmt(data.scale, 3);
+}
+
+function setStep(step, seek=true) {
+  if (!currentEp) return;
+  const s = clamp(Math.round(step), 0, currentEp.length - 1);
+  currentStep = s;
+  if (seek && video.readyState >= 1) {
+    const t = Math.min(s / FPS, Math.max(0, (Number.isFinite(video.duration) ? video.duration : currentEp.length / FPS) - 0.001));
+    if (Math.abs(video.currentTime - t) > 0.0005) video.currentTime = t;
+  }
+  stepSlider.value = String(s);
+  updateSide();
+  updateCursor();
+  updateStateCursor();
+  updatePerturbCursor();
+  updateLatentCursor();
+  drawLatentHeat();
+  const dur = Number.isFinite(video.duration) ? video.duration : currentEp.length / FPS;
+  timeReadout.textContent = `${fmt(Math.min(video.currentTime || 0, dur), 2)} / ${fmt(dur, 2)} s`;
+}
+
+function loadEpisode(id, step=0) {
+  const ep = byId.get(Number(id));
+  if (!ep) return;
+  video.pause();
+  currentEp = ep;
+  currentStep = clamp(Math.round(step), 0, ep.length - 1);
+  fallbackTried = false;
+  video.src = ep.video;
+  video.playbackRate = parseFloat(speedSel.value) || 1;
+  video.loop = loopBox.checked;
+  video.load();
+  episodeSelect.value = String(ep.id);
+  stepSlider.max = String(ep.length - 1);
+  stepSlider.value = String(currentStep);
+  updateBanner(); updateSide(); drawChart(); drawStateChart(); drawPerturbChart(); drawLatentChart();
+  requestAnimationFrame(() => setStep(currentStep, true));
+}
+
+function tick() {
+  if (currentEp && !dragging && !video.paused && video.readyState >= 2) {
+    const s = clamp(Math.floor(video.currentTime * FPS + 0.0001), 0, currentEp.length - 1);
+    if (s !== currentStep) setStep(s, false);
+    const dur = Number.isFinite(video.duration) ? video.duration : currentEp.length / FPS;
+    timeReadout.textContent = `${fmt(Math.min(video.currentTime, dur), 2)} / ${fmt(dur, 2)} s`;
+  }
+  requestAnimationFrame(tick);
+}
+
+function togglePlay() {
+  if (!currentEp) return;
+  if (video.paused || video.ended) video.play().catch(() => {});
+  else video.pause();
+}
+
+function clientToStep(svgNode, clientX, clientY) {
+  if (!currentEp) return 0;
+  const ctm = svgNode.getScreenCTM(); if (!ctm) return 0;
+  const pt = svgNode.createSVGPoint(); pt.x = clientX; pt.y = clientY;
+  const loc = pt.matrixTransform(ctm.inverse());
+  const t = (loc.x - M.l) / PW;
+  return clamp(Math.round(t * (currentEp.length - 1)), 0, currentEp.length - 1);
+}
+
+function bindChartScrub(svgNode) {
+  svgNode.addEventListener("pointerdown", e => {
+    if (!currentEp) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.preventDefault();
+    svgNode.focus({preventScroll:true});
+    dragging = true; resumeAfterDrag = !video.paused;
+    if (!video.paused) video.pause();
+    svgNode.setPointerCapture(e.pointerId);
+    setStep(clientToStep(svgNode, e.clientX, e.clientY));
+  });
+  svgNode.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    e.preventDefault();
+    setStep(clientToStep(svgNode, e.clientX, e.clientY));
+  });
+  const end = e => {
+    if (!dragging) return;
+    dragging = false;
+    try { svgNode.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (resumeAfterDrag) video.play().catch(() => {});
+    resumeAfterDrag = false;
+  };
+  svgNode.addEventListener("pointerup", end);
+  svgNode.addEventListener("pointercancel", end);
+}
+
+function bindChartKeys(svgNode) {
+  svgNode.addEventListener("keydown", e => {
+    if (!currentEp) return; let target = null;
+    if (e.key === "ArrowLeft") target = currentStep - (e.shiftKey ? 5 : 1);
+    if (e.key === "ArrowRight") target = currentStep + (e.shiftKey ? 5 : 1);
+    if (e.key === "Home") target = 0;
+    if (e.key === "End") target = currentEp.length - 1;
+    if (target === null) return; e.preventDefault(); video.pause(); setStep(target);
+  });
+}
+
+function exitViewer() {
+  if (!window.confirm("退出并关闭当前查看器？")) return;
+  try { window.close(); } catch (_) {}
+  setTimeout(() => {
+    if (document.hidden) return;
+    document.body.innerHTML = '<div class="exit-screen"><div class="box"><h2>查看器已退出</h2><p>可以直接关闭此标签页。如果浏览器没有允许脚本关闭标签页，请手动关闭。</p><button class="btn primary" type="button" onclick="location.reload()">重新打开查看器</button></div></div>';
+  }, 250);
+}
+
+// init
+buildSelects(); buildLegend(); buildStateDimOptions(); buildStateLegend(); buildPerturbLegend(); buildPerturbTable(); updatePerturbNote(); buildLatentLegend(); buildLatentHeatPanels(); buildRows(); updateHeader();
+el("exitBtn").addEventListener("click", exitViewer);
+el("showAllLines").addEventListener("click", () => { for (const n of ["true", ...Array.from({length: K + 1}, (_, k) => `p${k}`)]) visibleLines.add(n); syncLegend(); applyLegend(); });
+el("showDefaultLines").addEventListener("click", () => { visibleLines.clear(); ["true", "p0", "p1"].forEach(n => visibleLines.add(n)); syncLegend(); applyLegend(); });
+el("showAllStateLines").addEventListener("click", () => { for (const n of ["true", ...Array.from({length: K + 1}, (_, k) => `p${k}`)]) stateVisible.add(n); syncStateLegend(); applyStateLegend(); });
+el("showDefaultStateLines").addEventListener("click", () => { stateVisible.clear(); ["true", "p1"].forEach(n => stateVisible.add(n)); syncStateLegend(); applyStateLegend(); });
+stateDimSelect.addEventListener("change", () => { stateDimIndex = Number(stateDimSelect.value) || 0; drawStateChart(); });
+episodeSelect.addEventListener("change", () => loadEpisode(Number(episodeSelect.value), 0));
+el("prevBtn").addEventListener("click", () => {
+  const ids = DATA.episodes.map(e => e.id); const i = ids.indexOf(currentEp.id);
+  loadEpisode(ids[(i - 1 + ids.length) % ids.length], 0);
+});
+el("nextBtn").addEventListener("click", () => {
+  const ids = DATA.episodes.map(e => e.id); const i = ids.indexOf(currentEp.id);
+  loadEpisode(ids[(i + 1) % ids.length], 0);
+});
+lSelect.addEventListener("change", () => { currentL = Number(lSelect.value); updateBanner(); updateSide(); drawChart(); drawStateChart(); drawPerturbChart(); drawLatentChart(); buildPerturbTable(); updatePerturbNote(); });
+el("playBtn").addEventListener("click", togglePlay);
+video.addEventListener("click", togglePlay);
+video.addEventListener("play", () => playBtn.textContent = "⏸ 暂停");
+video.addEventListener("pause", () => playBtn.textContent = "▶ 播放");
+video.addEventListener("ended", () => { playBtn.textContent = "▶ 重播"; if (!loopBox.checked && currentEp) setStep(currentEp.length - 1, false); });
+video.addEventListener("loadedmetadata", () => { if (currentEp) setStep(currentStep, true); });
+speedSel.addEventListener("change", () => { video.playbackRate = parseFloat(speedSel.value) || 1; });
+loopBox.addEventListener("change", () => { video.loop = loopBox.checked; });
+video.addEventListener("error", () => {
+  if (!currentEp || fallbackTried) return;
+  fallbackTried = true;
+  video.src = currentEp.video_webm; video.load();
+});
+stepSlider.addEventListener("input", () => setStep(Number(stepSlider.value)));
+bindChartScrub(chart); bindChartKeys(chart);
+bindChartScrub(stateChart); bindChartKeys(stateChart);
+bindChartScrub(perturbChart); bindChartKeys(perturbChart);
+bindChartScrub(latentChart); bindChartKeys(latentChart);
+loadEpisode(DATA.episodes[0].id, 0);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
