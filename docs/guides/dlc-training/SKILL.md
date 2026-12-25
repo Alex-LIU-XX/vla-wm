@@ -276,9 +276,9 @@ head -5 /mnt/data/wm_robust_vla_weights/task9_vjepa_value_v33_scale/gpu_metrics.
 - DDP smoke：`dlc5x0mbvo6vehqw`（8 卡 10 步成功，loss 正常）。
 - 最终配置 eval smoke：`dlc1rdkvm31143va`（B48/branch12，真实 val JSON 写入，4 个 checkpoint 保存）。
 - 正式 30k 作业：`dlc1qtohzfu528ea`（`wm-v33-scale-8gpu`，2026-12-26 00:18 CST 提交）。step 0 评估
-  `mean_core=0.6794`、branch `match_full=0.6896`；前 23 步平均 0.977 s/步、峰值分配 85.6 GB。
-  后续监控从 `status.sh` / `dlc_train.log` 确认 step 1000 的 loss/val 与显存；若出现 OOM/NaN，
-  按 §7 回退 B32 或检查标签。
+  `mean_core=0.6794`、branch `match_full=0.6896`；step 1000 为 0.6164 / 0.7337，step 2000 为
+  0.5097 / 0.7777；step 2500 checkpoint 已保存，前 23 步平均 0.977 s/步、峰值分配 85.6–96.9 GB。
+  后续监控从 `status.sh` / `dlc_train.log` 确认后续 val 与显存；若出现 OOM/NaN，按 §7 回退 B32 或检查标签。
 
 ## 10. 最小复现清单（Checklist）
 
