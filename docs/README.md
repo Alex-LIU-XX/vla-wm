@@ -9,6 +9,8 @@
 | [`codebase-overview.md`](codebase-overview.md) | 代码库导览：主流程、模块边界、外部依赖（GalaxeaVLA / V-JEPA / LIBERO / Yuheng）、迁移清单与已知问题 |
 | [`../README.md`](../README.md) | 根导航：运行环境、主要入口、外部依赖与迁移检查清单 |
 
+> `results/` 下的 viewer、dashboard 和 rollout 是生成产物，默认不入 git；本索引里指向这些 HTML 的链接在当前机器有效，迁移后需要按对应 `tools/build_*` 脚本重新生成。
+
 ## 当前报告
 
 | 文件 | 范围 |
