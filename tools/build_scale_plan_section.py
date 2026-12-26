@@ -72,6 +72,20 @@ def build_v33_results_card():
       <div class="table-wrap"><table><thead><tr><th>模型 / 规则</th><th>Top-1 true-best</th><th>Pairwise</th><th>Spearman Δp</th><th>选中 correct</th></tr></thead><tbody>
       {''.join(rows500)}</tbody></table></div>
       <p class="note">500 点聚类 bootstrap 95% CI：Top-1 {100*ci['top1_ci'][0]:.1f}–{100*ci['top1_ci'][1]:.1f}%；Pairwise {100*ci['pairwise_ci'][0]:.1f}–{100*ci['pairwise_ci'][1]:.1f}%；Spearman {ci['spearman_ci'][0]:.3f}–{ci['spearman_ci'][1]:.3f}。相对 C2 raw：Top-1 高 13.2 点（McNemar p={mc['p_value']:.1e}），但 Spearman 未超过 C2 raw（0.355 vs 0.384）。旧 3 条 rollout 的 128 点为 {100*old3['top1']:.1f}%，其余 21 条的 372 点为 {100*rest['top1']:.1f}%。</p>
+      <details style="margin:12px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px">
+        <summary><strong>这 500 个分支点是什么？指标怎么读？</strong>（点击展开）</summary>
+        <p>500 是 <strong>500 个有效状态点</strong>，来自 24 条成功的 G0.5 rollout；不是 500 条独立轨迹。每个点在同一状态下分叉出 3 条 10 步动作：<code>correct</code>（G0.5 原动作）、<code>opposite</code>（逐元素取反）、<code>random</code>（另一条轨迹的 10 步动作）。三条约 20 Hz 执行 10 步后记炉灶按钮关节角 qpos，qpos 越高越接近打开；在该点三条分支中 qpos 最高者为 true-best。500 点 × 3 = 1500 条候选动作；再筛 qpos 极差 >0.05 的有效点（683 候选中 542 个有效，随机取 500 个）。</p>
+        <ul class="report-list">
+          <li><strong>Top-1 true-best</strong>：每点预测 p1 最高的动作是否等于真实 qpos 最高动作；500 点 337 次命中 = 67.4%。随机是 1/3。</li>
+          <li><strong>Pairwise</strong>：同一点内三动作两两比较，真实 qpos 更高时预测 p 是否也更高；1492 个有效对中 1154 对正确 = 77.3%。随机是 50%。</li>
+          <li><strong>Spearman Δp</strong>：1500 条动作的 Δp=p1-p0 与 Δq=q1-q0 的全局秩相关；0.355。</li>
+          <li><strong>选中 correct</strong>：模型 argmax 恰好选 G0.5 原动作的比例（76.2%）。这是行为指标，不是准确率；真实最优为 random 时，选 correct 仍是错的。</li>
+          <li><strong>always-correct</strong>：永远选 correct 的简单基线，Top-1 = 367/500 = 73.4%。模型 Top-1 比它低 6.0 点，说明 argmax 没有价值。</li>
+          <li><strong>Pairwise 分类型</strong>：correct vs opposite 93.2%，correct vs random 69.2%，opposite vs random 69.6%；总体 77.3% 被容易的 opposite 对抬高。</li>
+          <li><strong>绝对校准</strong>：p1 均值 0.656 vs qpos 0.209，MAE 0.447；p 只能用于相对排序，不是真实进度。</li>
+          <li><strong>cluster bootstrap</strong>：以 24 条 rollout 为单位重采样，Top-1 95% CI 59.8–73.7%，Pairwise 72.7–81.4%，Spearman 0.301–0.431；不能把 500 点当 500 条独立轨迹。</li>
+        </ul>
+      </details>
       <img class="figimg" src="assets/figs/fig_task9_g05_500_summary.png" alt="G0.5 500 point ranking"><div class="figure-cap">500 点扩展：Top-1/Pairwise、成对类型、Top-1 混淆</div>
 '''
     score_html = ""
