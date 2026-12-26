@@ -39,6 +39,7 @@
 | [`创新点/Task9_VJEPA_AR_Value_v32_raw_scratch实验.md`](创新点/Task9_VJEPA_AR_Value_v32_raw_scratch实验.md) | raw-from-scratch：从官方 V-JEPA 开始，只用 raw action 训练与闭环 MPC |
 | [`创新点/Task9_VJEPA_AR_Value_v32_task0_fewshot实验.md`](创新点/Task9_VJEPA_AR_Value_v32_task0_fewshot实验.md) | 跨任务 few-shot：task9 预训练 → 3 条 task0 轨迹微调 → 优化 G0.5 |
 | [`创新点/Task9_VJEPA_AR_Value_v32_task0_yuheng_progress实验.md`](创新点/Task9_VJEPA_AR_Value_v32_task0_yuheng_progress实验.md) | task0 Yuheng progress 修正：LIBERO demo 参考帧 + raw-scratch 微调 |
+| [`创新点/Task9_VJEPA_AR_Value_v33_scale实验报告.md`](创新点/Task9_VJEPA_AR_Value_v33_scale实验报告.md) | task9 v3.3 规模化：82,454 帧、Yuheng 分支过程分、8×L20X DDP 30k；val/G0.5 排序/闭环 MPC 与限制 |
 | [`../results/task9_value_v31_dashboard/index.html`](../results/task9_value_v31_dashboard/index.html) | task9 v3.1 结果仪表盘：总览、指标图解、Loss、评测曲线、反事实分支查图（HTML，Plotly） |
 
 每份报告均保留 `.md` 源文件；PDF 可按需由 `tools/build_*report.py` 从 Markdown 生成。报告 HTML 仅作为 WeasyPrint 的中间文件，生成 PDF 后删除。图片位于 `../results/figures/`。

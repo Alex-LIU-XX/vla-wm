@@ -13,6 +13,172 @@ DATA_ROOT = Path("/mnt/data/wm_robust_vla_data/jepa_ac")
 OUT = ROOT / "tools/scale_plan_section.html"
 
 
+def _load_json(path):
+    path = Path(path)
+    if not path.exists():
+        return None
+    return json.loads(path.read_text())
+
+
+def _f(x, nd=4):
+    return f"{x:.{nd}f}" if isinstance(x, (int, float)) else "—"
+
+
+def build_v33_results_card():
+    ts = _load_json(ROOT / "results/task9_v33_scale/training_summary.json")
+    g05 = _load_json(ROOT / "results/g05_task9_action_scoring/v33_scale_scoring_summary.json")
+    mpc = _load_json(ROOT / "results/g05_task9_action_scoring/v33_scale_mpc_summary.json")
+    if ts is None:
+        return ""
+    by_step = {int(r["step"]): r for r in ts["val_rows"]}
+    best_core, best_branch, last = ts["best_core"], ts["best_branch"], ts["last"]
+    show = []
+    for st, label in [(0, "step 0（v3.2 best）"), (best_core["step"], "best_core"),
+                      (best_branch["step"], "best_branch"), (int(last["step"]), "last")]:
+        r = by_step.get(int(st))
+        if r:
+            show.append((label, st, r))
+    rows = "".join(
+        f"<tr><td>{label}</td><td>{st:,}</td><td><strong>{_f(r['mean_core'])}</strong></td>"
+        f"<td>{_f(r['mean_total'])}</td><td>{_f(r['branch_full'])}</td><td>{_f(r['branch_dev'])}</td>"
+        f"<td>{_f(r['corr_l1'])}</td><td>{_f(r['random_k1'])}</td><td>{_f(r['random_k2'])}</td></tr>"
+        for label, st, r in show
+    )
+    score_html = ""
+    if g05:
+        by = g05.get("by_step", {})
+        selected = []
+        for st in [2500, 5000, 10000, 15000, 20000, 22500, 30000]:
+            v = by.get(str(st)) or by.get(st)
+            if v:
+                selected.append((st, v))
+        for name, label, st in [("scale_best_core", "best_core", 23000), ("scale_best_branch", "best_branch", 26000)]:
+            v = g05.get("best", {}).get(name)
+            if v:
+                selected.append((st, v, label))
+        base_rows = ""
+        c2 = g05.get("baselines", {}).get("v32_C2", {}).get("C2_state_delta_ckpt_zeroshot")
+        sc = g05.get("baselines", {}).get("v32_scratch", {}).get("scratch_best_core")
+        if c2:
+            base_rows += f"<tr><td>C2 state-δ</td><td>{c2['top1_n']}</td><td>{c2['pairwise_n']}</td><td>{_f(c2['spearman_delta'],3)}</td></tr>"
+        if sc:
+            base_rows += f"<tr><td>v3.2 raw-scratch best_core</td><td>{sc['top1_n']}</td><td>{sc['pairwise_n']}</td><td>{_f(sc['spearman_delta'],3)}</td></tr>"
+        score_rows = []
+        for item in selected:
+            if len(item) == 3:
+                st, v, label = item
+            else:
+                st, v = item
+                label = {23000: "best_core", 26000: "best_branch"}.get(st, f"step {st//1000}k")
+            score_rows.append(
+                f"<tr><td>{st:,} / {label}</td><td>{v['top1_n']}</td><td>{v['pairwise_n']}</td>"
+                f"<td>{_f(v['spearman_delta'], 3)}</td></tr>"
+            )
+        score_html = f'''
+      <h3>G0.5 离线动作排序（8 个 informative 点 / 23 对）</h3>
+      <div class="table-wrap"><table><thead><tr><th>checkpoint</th><th>Top-1</th><th>Pairwise</th><th>Spearman Δp</th></tr></thead><tbody>
+      {''.join(score_rows)}{base_rows}</tbody></table></div>
+      <p class="note">最佳为 step 23k 的 <code>best.pt</code>：Top-1 7/8、Pairwise 21/23、Spearman 0.650；step 25k 后回落。样本很小（8 点），不能当强统计结论。</p>
+'''
+    mpc_html = ""
+    if mpc:
+        mrows = []
+        for m in mpc["methods"].values():
+            mrows.append(
+                f"<tr><td>{m['label']}</td><td>{m['steps'][0]}</td><td>{m['steps'][1]}</td>"
+                f"<td>{m['steps'][2]}</td><td><strong>{_f(m['mean_steps'],1)}</strong></td><td>{m['success']}/3</td></tr>"
+            )
+        mpc_html = f'''
+      <h3>task9 闭环 MPC（3 个初始状态 45/46/47，G0.5 AR 20k）</h3>
+      <div class="table-wrap"><table><thead><tr><th>方法 / checkpoint</th><th>45</th><th>46</th><th>47</th><th>平均步数</th><th>成功</th></tr></thead><tbody>
+      {''.join(mrows)}</tbody></table></div>
+      <p class="note">所有方法 3/3 成功。v3.3 最好的平均步数约 112.7–113.7，仍慢于旧 raw fine-tune 108.7 / raw from-scratch 109.7；离线 val/G0.5 排序的提升没有转化为闭环收益。</p>
+'''
+    return f'''
+    <div class="card section-gap" id="panel-v33-results">
+      <h2>8. v3.3 规模化 30k 训练结果（DLC 8×L20X）</h2>
+      <p class="card-sub">作业 <code>dlc1qtohzfu528ea</code> 已完成 30k 步；每卡 batch 48、branch 12、LR 5e-6/5e-5；31 次验证（step 0 + 每 1k）。验证口径：val_per_l=32、2300 个 branch val triplet、demo/random/branch 与 Yuheng 4B 过程分。</p>
+      <div class="kpi">
+        <div class="item"><span class="label">best val mean_core</span><span class="value" style="color:#2563eb">{_f(best_core['mean_core'])}</span><span class="hint">step {best_core['step']:,} · step0 {_f(by_step[0]['mean_core'])}</span></div>
+        <div class="item"><span class="label">best branch full</span><span class="value" style="color:#dc2626">{_f(best_branch['branch_full'])}</span><span class="hint">step {best_branch['step']:,} · step0 {_f(by_step[0]['branch_full'])}</span></div>
+        <div class="item"><span class="label">branch dev</span><span class="value" style="color:#b45309">{_f(last['branch_dev'])}</span><span class="hint">chance 1/3 · 仍未解决</span></div>
+        <div class="item"><span class="label">random K1 L1</span><span class="value" style="color:#0e9384">{_f(last['random_k1'])}</span><span class="hint">step0 {_f(by_step[0]['random_k1'])}</span></div>
+      </div>
+      <div class="info-line">
+        <span class="pill">30k 步 <strong>Succeeded</strong></span>
+        <span class="pill">训练墙钟 <strong>~8.6 h</strong></span>
+        <span class="pill">纯训练 step_sec 合计 <strong>{ts['train_step_sec_sum_h']:.2f} h</strong></span>
+        <span class="pill">峰值显存 <strong>{ts['peak_mem_gb']:.1f} GB</strong></span>
+        <span class="pill">评测 <strong>31 次</strong></span>
+      </div>
+      <h3>验证指标（同口径）</h3>
+      <div class="table-wrap"><table><thead><tr><th>checkpoint</th><th>step</th><th>mean_core</th><th>mean_total</th><th>branch full</th><th>branch dev</th><th>corr_l1</th><th>random K1</th><th>random K2</th></tr></thead><tbody>
+      {rows}</tbody></table></div>
+      {score_html}
+      {mpc_html}
+      <div class="grid2" style="margin-top:14px">
+        <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_loss_total.png" alt="v33 loss"><div class="figure-cap">train demo/random/branch loss（rolling mean）与验证</div></div>
+        <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_val_branch.png" alt="v33 branch"><div class="figure-cap">branch full/dev 匹配与 latent / token-deviation L1</div></div>
+        <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_g05_ranking.png" alt="v33 G0.5 ranking"><div class="figure-cap">G0.5 离线排序随训练步数；best_core 23k 最优</div></div>
+        <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_mpc.png" alt="v33 MPC"><div class="figure-cap">task9 闭环 MPC：炉灶 qpos 与平均控制步</div></div>
+      </div>
+      <p class="note"><strong>结论：</strong>规模训练把 val mean_core 从 0.6794 降到 0.3496（best 0.3221@23k）、branch full 0.6896→0.9566（best 0.9569@26k），但 branch dev 仍是 chance；G0.5 排序最佳点是 23k（7/8、21/23、0.650），闭环 MPC 没有超过旧 raw-scratch（113.0 vs 109.7；所有方法 3/3）。详见 <a href="reports/Task9_VJEPA_AR_Value_v33_scale实验报告.md">完整实验报告</a> 与 <a href="reports/task9_v33_8gpu_training_2026-12-26.md">性能报告</a>。</p>
+    </div>
+'''
+
+
+def build_perf_card():
+    rows = [
+        (4, 32, 1318.7, 24.3, "4.4%", "13.4", "17.2", "33 / 44"),
+        (8, 64, 1336.9, 47.9, "3.8%", "21.0", "25.1", "31 / 37"),
+        (16, 128, 1355.8, 94.4, "3.3%", "36.2", "40.8", "48 / 70"),
+        (32, 256, 1443.2, 177.4, "2.9%", "66.6", "73.5", "59 / 100"),
+        (48, 384, 1668.4, 230.2, "2.5%", "96.9", "105.1", "74 / 100"),
+        (64, 512, 1896.8, 269.9, "2.7%", "127.3", "139.5", "75 / 100"),
+    ]
+    batch_rows_list = []
+    for b, gb, ms, sps, noise, torchgb, nvgpu, util in rows:
+        cls = ' class="highlight"' if b == 48 else ""
+        batch_rows_list.append(
+            f"<tr{cls}><td>{b}</td><td>{gb}</td><td>{ms:.1f}</td><td><strong>{sps:.1f}</strong></td>"
+            f"<td>±{noise}</td><td>{torchgb}</td><td>{nvgpu}</td><td>{util}</td></tr>"
+        )
+    batch_rows = "".join(batch_rows_list)
+    stage_rows = "".join(
+        f"<tr><td>{name}</td><td>{fwd}</td><td>{bwd}</td><td>{sync}</td><td>{opt}</td><td><strong>{total}</strong></td></tr>"
+        for name, fwd, bwd, sync, opt, total in [
+            ("无 GC freeze", "0.845", "0.809", "0.011", "0.011", "1.680"),
+            ("GC freeze", "0.764", "0.813", "0.037", "0.011", "1.636"),
+        ]
+    )
+    return f'''
+    <div class="card section-gap" id="panel-perf">
+      <h2>9. GPU 性能优化结论（8×L20X · DDP）</h2>
+      <p class="card-sub">train-perf-tuning 方法：固定 demo K=6 最坏情形、20 步（跳前 5 步）、8 卡 DDP、显存/利用率为 5 s nvidia-smi 采样。详细报告：<a href="reports/task9_v33_8gpu_training_2026-12-26.md">task9 v3.3 8×L20X 训练性能调优</a>。</p>
+      <div class="kpi">
+        <div class="item"><span class="label">采用每卡 batch</span><span class="value">48</span><span class="hint">全局 384 · branch 12/96</span></div>
+        <div class="item"><span class="label">吞吐（demo K6）</span><span class="value">230.2</span><span class="hint">samples/s · B4 24.3</span></div>
+        <div class="item"><span class="label">显存</span><span class="value">105.1</span><span class="hint">GB / 143.8 GB（L20X）</span></div>
+        <div class="item"><span class="label">同步</span><span class="value">0.01–0.04</span><span class="hint">s/步 · all-reduce 非瓶颈</span></div>
+      </div>
+      <h3>batch 扫描（固定 demo K=6）</h3>
+      <div class="table-wrap"><table><thead><tr><th>每卡 batch</th><th>全局</th><th>步时 ms</th><th>samples/s</th><th>噪声</th><th>torch 峰值 GB</th><th>nvidia 峰值 GB</th><th>利用率均值 / p80</th></tr></thead><tbody>
+      {batch_rows}</tbody></table></div>
+      <h3 style="margin-top:16px">阶段耗时（B48, demo K=6, median）</h3>
+      <div class="table-wrap"><table><thead><tr><th>配置</th><th>forward s</th><th>backward s</th><th>all-reduce s</th><th>optimizer s</th><th>总 s</th></tr></thead><tbody>
+      {stage_rows}</tbody></table></div>
+      <ul class="report-list" style="margin-top:14px">
+        <li><strong>batch 是主要收益</strong>：B4→B48 吞吐 24.3→230.2 samples/s（×9.5），步时只从 1.32 s 升到 1.67 s；B48 峰值 105.1/143.8 GB，留约 39 GB。</li>
+        <li><strong>B64 不采用</strong>：269.9 samples/s（+17%），但 nvidia 峰值 139.5 GB，距上限约 4 GB；长跑风险大于收益。</li>
+        <li><strong>不是通信瓶颈</strong>：B48 forward 0.76 s、backward 0.81 s，显式 all-reduce 仅 0.01–0.04 s/步；GC freeze 中位步时 1.680→1.636 s（小样本，低风险启用）。</li>
+        <li><strong>实际混合源利用率约 42%</strong>，低于固定 demo K=6 的 74%：K=0..6 造成短步、branch 步更短、每步 source/K 广播开销；按平均 global batch 288 与 0.79 s/步约 360 samples/s。</li>
+        <li><strong>评测开销</strong>：完整 val 实测约 255 s/次（rank0-only），故 eval 间隔 500→1000；分布式评测尚未实现。</li>
+        <li><strong>未做</strong>：torch.compile / CUDA Graphs、分布式 eval；它们是进一步提升的方向，不应与本次真实训练结果混淆。</li>
+      </ul>
+    </div>
+'''
+
+
 def build():
     root = DATA_ROOT
 
@@ -90,7 +256,11 @@ def build():
     )
     train_step = 0
     train_age_min = None
+    train_target = None
     train_status = "待启动"
+    cfg_path = train_log.with_name(train_log.name.replace("_train.jsonl", "_config.json"))
+    if cfg_path.exists():
+        train_target = (json.loads(cfg_path.read_text()).get("args") or {}).get("steps")
     if train_log.exists():
         last = ""
         with train_log.open() as f:
@@ -101,10 +271,12 @@ def build():
             rec = json.loads(last)
             train_step = int(rec.get("step", 0))
             train_age_min = int((time.time() - train_log.stat().st_mtime) // 60)
-            train_status = (
-                f"运行中 · step {train_step:,}" if train_age_min < 10
-                else f"已停止或完成 · step {train_step:,}"
-            )
+            if train_age_min < 10:
+                train_status = f"运行中 · step {train_step:,}"
+            elif train_target and train_step >= int(train_target):
+                train_status = f"已完成 · step {train_step:,}"
+            else:
+                train_status = f"已停止或完成 · step {train_step:,}"
     data_status = "已生成" if data_ready else "构建中"
 
     val_log = train_log.with_name(train_log.name.replace("_train.jsonl", "_val.jsonl"))
@@ -303,6 +475,8 @@ def build():
       </div>
       <p class="note">说明：旧 4fps 缓存已于 2026-12-25 删除；int8 与在线编码已决定不做/暂不考虑；其他文件未删除。</p>
     </div>
+    {build_v33_results_card()}
+    {build_perf_card()}
     '''
     return html.strip()
 

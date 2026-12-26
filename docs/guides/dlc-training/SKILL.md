@@ -275,11 +275,14 @@ head -5 /mnt/data/wm_robust_vla_weights/task9_vjepa_value_v33_scale/gpu_metrics.
 - DLC canary：`dlckm82rv6gnc3wq`（8×L20X、Python 3.10/torch 2.6 可用、CPFS 路径可见）。
 - DDP smoke：`dlc5x0mbvo6vehqw`（8 卡 10 步成功，loss 正常）。
 - 最终配置 eval smoke：`dlc1rdkvm31143va`（B48/branch12，真实 val JSON 写入，4 个 checkpoint 保存）。
-- 正式 30k 作业：`dlc1qtohzfu528ea`（`wm-v33-scale-8gpu`，2026-12-26 00:18 CST 提交）。step 0 评估
-  `mean_core=0.6794`、branch `match_full=0.6896`；step 1000 为 0.6164 / 0.7337，step 2000 为
-  0.5097 / 0.7777；step 2500 checkpoint 已保存，前 23 步平均 0.977 s/步、峰值分配 85.6–96.9 GB。
-  活跃 GPU 利用率（混合源前半小时）约 42%，低于固定 demo K=6 的 74%；提升方向与代价见性能报告。
-  后续监控从 `status.sh` / `dlc_train.log` 确认后续 val 与显存；若出现 OOM/NaN，按 §7 回退 B32 或检查标签。
+- 正式 30k 作业：`dlc1qtohzfu528ea`（`wm-v33-scale-8gpu`，2026-12-26 00:18 CST 提交）**状态
+  Succeeded**；30,000 步完成，无 NaN/OOM，总墙钟约 8.6 h，训练计时均值 0.769 s/步、峰值分配 96.9 GB。
+  step 0 → 30k：val `mean_core` 0.6794 → 0.3496（best 0.3221@23k），branch `match_full` 0.6896 →
+  0.9566（best 0.9569@26k），random K=1/2 L1 0.1806/0.1766 → 0.0219/0.0212。验证在 23k 后进入平台。
+  混合源 GPU 利用率约 42%，低于固定 demo K=6 的 74%；提升方向与代价见性能报告。
+  G0.5 离线排序 best 为 23k（Top-1 7/8、Pairwise 21/23、Spearman 0.650），但闭环 MPC 平均 113.0 步，
+  未超过旧 raw-scratch 109.7；branch `match_dev` 仍为 chance（0.3335）。下游默认用 `best.pt`（23k），
+  不要默认用 last；完整结果见 `docs/创新点/Task9_VJEPA_AR_Value_v33_scale实验报告.md`。
 
 ## 10. 最小复现清单（Checklist）
 

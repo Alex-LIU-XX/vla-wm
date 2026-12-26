@@ -26,7 +26,7 @@ conventions_exempt: null
 - 显存与利用率的平衡：B48 训练峰值 `torch` 分配 96.9 GB、`nvidia-smi` 实测约 105.1 GB，总显存 143.8 GB，仍有约 39 GB 余量；B64 实测 139.5 GB（总 143.8 GB），贴边，放弃。活跃采样 GPU 利用率（非零采样均值）B4/B16/B32/B48/B64 为 33/48/59/74/75%。
 - B48 K=6 阶段探针（10 步，median）：forward 0.764 s、backward 0.813 s、显式 all-reduce 0.037 s、optimizer 0.011 s，总 1.636 s；同配置不开 GC freeze 为 1.680 s。fixed-overhead 被大 batch 摊薄，但 forward/backward 的 CPU/launch 开销仍需 `torch.compile`/CUDA Graphs 才能进一步压低。
 - 评测（`val_per_l=32`、2300 个 branch val triplet）在单 rank 上实测一次 255 s（`final_smoke`），若保持 eval 每 500 步，30k 步会额外花约 4.2 h 在只有 rank 0 使用的评测上；本次长跑改为每 1000 步评测。分布式评测留作后续。
-- 当前长跑采用：8×L20X、DDP、每卡 batch 48（全局 384）、branch batch 12（全局 96）、30k 步、warmup 500、LR 5e-6/5e-5（未按全局 batch 放大——保守选择）、eval 每 1000 步、save 每 2500 步、GC freeze。作业 `dlc1qtohzfu528ea` 于 2026-12-26 00:18 CST 提交；step 0 评估 mean_core=0.6794、branch match_full=0.6896；前 23 步平均 0.977 s/步。
+- 正式长跑采用：8×L20X、DDP、每卡 batch 48（全局 384）、branch batch 12（全局 96）、30k 步、warmup 500、LR 5e-6/5e-5（未按全局 batch 放大——保守选择）、eval 每 1000 步、save 每 2500 步、GC freeze。作业 `dlc1qtohzfu528ea` 于 2026-12-26 00:18 CST 提交，已 **Succeeded**；总墙钟约 8.6 h，`step_sec` 均值 0.769 s/步，峰值分配 96.9 GB。step 0→30k：val `mean_core` 0.6794→0.3496，branch `match_full` 0.6896→0.9566。
 
 ## 2. 元信息
 
@@ -119,38 +119,39 @@ branch 扫描的步时噪声 ±23–28%，且 batch 8/12/16 的差异在噪声�
 - 只用 rank 0 评测，其余 rank 在 NCCL barrier 等待（GPU 看起来忙但不在做有效工作）。
 - 按每 500 步评测，30k 步有 60 次，约 4.2 h；改为每 1000 步约 2.1 h。该决定会改变计划中的 eval 频率，但保留 `val_per_l=32` 与完整 branch 验证。
 
-### 5.5 正式长跑开头（进行中）
+### 5.5 正式长跑（已完成）
 
-- 作业 `dlc1qtohzfu528ea`：step 0 评估 `mean_core=0.6794`、`mean_total=0.7625`、branch `match_full=0.6896`（与 `final_smoke` 的 0.6899 一致）。
-- 前 23 步（混合源）平均 0.977 s/步，首步冷启 3.55 s；峰值 `torch` 分配 85.6 GB（尚未到 demo K=6 的 97 GB）。按此初速 30k 步约 8.2 h 训练 + 约 2.1 h 评测 + 启动，预计总墙钟约 10–11 h。
-- 训练每 50 步打印一行；eval 在 step 1000 首次写出 `VAL step 1000`（step 0 已写）。若出现 NaN/OOM，按 §10 的回退条件处理。
-- 已观察到的验证进展：step 0 `mean_core=0.6794 / branch match_full=0.6896`；step 1000 `0.6164 / 0.7337`；step 2000 `0.5097 / 0.7777`；step 2500 已保存 `*_step2500.pt` 与 best 权重。训练仍按 30k 目标继续，说明 Yuheng branch progress 已有效进入训练。
-- 正式混合源的 nvidia-smi 活跃采样均值约 42%（前 ~400 步、约 128 个 5 s 采样；无评测阶段），低于固定 demo K=6 的 74%。原因是每一步的 K 在 0..6 变化、random/branch 步更短（branch 全局 batch 96），以及每步 source/K 的 CPU/广播开销；按平均 global batch 288 与 0.79 s/步估算吞吐约 360 samples/s。要把这一指标继续拉高，可考虑提高 branch batch（会改变分支样本权重）、按 K 自适应 batch、分布式评测，或对 predictor 块做 `torch.compile`/CUDA Graphs（当前未做）。
+- 作业 `dlc1qtohzfu528ea` 状态 **Succeeded**，30,000 步完成，无 NaN/OOM；总墙钟约 8.6 h，`step_sec` 均值 0.769 s/步，峰值 `torch` 分配 96.9 GB。
+- step 0 评估 `mean_core=0.6794`、`mean_total=0.7625`、branch `match_full=0.6896`（与 `final_smoke` 的 0.6899 一致）。
+- 最终 step 30k：`mean_core=0.3496`、`mean_total=0.3709`、branch `match_full=0.9566`；best core 为 23k（0.3221），best branch 为 26k（0.9569）。验证在 23k 后进入平台。
+- 实际训练计时合计 6.41 h（demo 0.95 s/步、branch 0.50 s/步、random 0.81 s/步），其余约 2 h 为 31 次完整验证（step 0 加每 1k 步）。
+- 正式混合源的 nvidia-smi 活跃采样均值约 42%（早期约 400 步、128 个 5 s 采样；无评测阶段），低于固定 demo K=6 的 74%。原因是每一步的 K 在 0..6 变化、random/branch 步更短（branch 全局 batch 96），以及每步 source/K 的 CPU/广播开销；按平均 global batch 288 与 0.79 s/步估算吞吐约 360 samples/s。可考虑提高 branch batch（会改变分支样本权重）、按 K 自适应 batch、分布式评测，或对 predictor 块做 `torch.compile`/CUDA Graphs（当前未做）。
 
 ## 6. 结论
 
 | 目标 | 结论 | 依据 |
 | --- | --- | --- |
-| 8 卡 DDP 稳定且可启动 | ✅ 达成 | `dlc5x0mbvo6vehqw` 10 步 smoke；`dlc1rdkvm31143va` 真实 eval smoke；正式作业已提交 |
+| 8 卡 DDP 稳定且可启动 | ✅ 达成 | `dlc5x0mbvo6vehqw` 10 步 smoke；`dlc1rdkvm31143va` 真实 eval smoke；正式 30k 作业 `dlc1qtohzfu528ea` **Succeeded**、无 NaN/OOM |
 | 吞吐随 batch 提升 | ✅ 达成 | B4→B48：24.3→230.2 samples/s（×9.5） |
 | 显存留安全余量 | ✅ 达成（B48）/ ❌（B64） | B48 实测 105.1/143.8 GB；B64 139.5/143.8 GB |
 | 定位固定开销 | ✅ 部分达成 | 分阶段 1.64 s；all-reduce 不是瓶颈，forward/backward 内的 CPU/launch 税仍需 compile 验证 |
 | 控制 eval 在墙钟中的占比 | ⚠️ 部分达成 | 实测 255 s/次；改为 1000 步间隔；尚未做分布式 eval |
+| 30k 长跑稳定收敛 | ✅ 达成 | 总墙钟约 8.6 h；`step_sec` 均值 0.769 s/步、峰值 96.9 GB；val `mean_core` 0.6794→0.3496、branch full 0.6896→0.9566，23k 后进入平台 |
 
 ## 7. 问题、风险与未覆盖项
 
-- 已知问题：短程扫描使用固定 demo K=6 最坏情形；正式混合源前 23 步平均 0.977 s/步，长期均值仍需等待完整训练日志。
-- 已知问题：B64 距离 OOM 只有约 4 GB，不能用于长跑；B48 在 eval 期间与数据尖刺下仍需观察显存。
-- 已知问题：每卡 B48 使全局 batch 变成原来的 24 倍（相对计划的全局 16），但 LR 5e-6/5e-5 未按 batch 放大；这是为避免无验证的优化语义变化而做的保守选择。若前 1–2k 步 loss 的下降速度不足，应在后续 run 中系统比较 LR scaling，而不是在长跑中途改 LR。
+- 已知问题：短程扫描使用固定 demo K=6 最坏情形；正式混合源 30k 全程平均 0.769 s/步（demo 0.95、branch 0.50、random 0.81 s/步），与早期 0.977 s/步的差别来自 branch/random 混合比例。
+- 已知问题：B64 距离 OOM 只有约 4 GB，不能用于长跑；B48 在 30k 长跑（含 31 次 eval）中峰值分配 96.9 GB，未出现 OOM。
+- 已知问题：每卡 B48 使全局 batch 变成原来的 24 倍（相对计划的全局 16），但 LR 5e-6/5e-5 未按 batch 放大；这是为避免无验证的优化语义变化而做的保守选择。本次未做 LR/batch 对照，后续 run 应系统比较 LR scaling，而非在长跑中途改 LR。
 - 已知问题：eval 只在 rank 0 上跑；其余 7 卡等待；`eval_every=1000` 是性能/观测量折中，不是分布式评测。
 - 风险：`torch.compile` / CUDA Graphs 未尝试；V-JEPA 的自定义方法（transition/read_state）和变长 K/L 使编译可能需要按源/K/batch 特化，收益/风险需单独实验。
-- 未覆盖：G0.5 离线排序 / 闭环 MPC 的 8 卡训练后复评；B48 的 30k 长跑完整收敛曲线；混合源长期显存。
+- 未覆盖：B48 在更大模型/更高分辨率或更长序列下的显存边界；分布式评测与 `torch.compile`/CUDA Graphs 的收益；更广任务与多 seed 的下游复现。**已完成的下游复评见** `docs/创新点/Task9_VJEPA_AR_Value_v33_scale实验报告.md`：G0.5 排序 best_core@23k 7/8、21/23、0.650；MPC 平均 113.0 步，未超过旧 raw-scratch 109.7。
 
 ## 8. 后续工作
 
 | 优先级 | 事项 | 验证方式 |
 | --- | --- | --- |
-| P0 | 盯正式作业前 1000 步（loss / val mean_core / branch match / 显存） | 读取 `dlc_train.log`、`*_val.jsonl`、`gpu_metrics.csv` |
+| P0 | ✅ 盯完正式 30k（loss / val mean_core / branch match / 显存） | 已读取 `dlc_train.log`、`*_val.jsonl`、`gpu_metrics.csv`；无 NaN/OOM |
 | P1 | 分布式评测（8 rank 分片 + all_reduce 指标） | 同一步上与 rank0-only 评测对齐到 1e-4 内，同时墙钟降到约 1/8 |
 | P1 | 按 global batch 重调 LR（若 loss 下降过慢） | 短程 500–1000 步对比 val mean_core / branch match；不改变数据与模型 |
 | P2 | forward/backward 的 `torch.compile` / CUDA Graphs 分模块实验 | 固定形状 K/来源，对比 samples/s 与 eval 数值等价性 |

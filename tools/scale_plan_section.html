@@ -1,11 +1,11 @@
 <div class="card">
       <h2>规模化配置与执行状态</h2>
-      <p class="card-sub">目标：在 task 9 成功数据 + 反事实分支 + 随机轨迹上扩大数据、加大 batch、延长训练，观察完全收敛；所有过程分统一用 Yuheng 4B 生成。截至 2026-12-26 01:00：82,454 帧数据已生成，过程分：Yuheng 完成，训练：运行中 · step 2,149；最近验证 step 2000: mean_core 0.5097，branch match_full 0.7777。训练平台：阿里云 PAI-DLC 单节点 8×L20X（DDP）。</p>
+      <p class="card-sub">目标：在 task 9 成功数据 + 反事实分支 + 随机轨迹上扩大数据、加大 batch、延长训练，观察完全收敛；所有过程分统一用 Yuheng 4B 生成。截至 2026-12-26 09:54：82,454 帧数据已生成，过程分：Yuheng 完成，训练：已完成 · step 30,000；最近验证 step 30000: mean_core 0.3496，branch match_full 0.9566。训练平台：阿里云 PAI-DLC 单节点 8×L20X（DDP）。</p>
       <div class="kpi">
         <div class="item"><span class="label">总帧数</span><span class="value">82,454</span><span class="hint">新采集 78,000 + demo 4,454</span></div>
         <div class="item"><span class="label">反事实分支</span><span class="value">70,000</span><span class="hint">1,000 点 × 3 类 × 23 个 L</span></div>
         <div class="item"><span class="label">batch</span><span class="value">48</span><span class="hint">每卡；8 卡全局 384 · branch 12/96</span></div>
-        <div class="item"><span class="label">训练步数</span><span class="value">30,000</span><span class="hint">DLC 8×L20X；当前 2,149 步</span></div>
+        <div class="item"><span class="label">训练步数</span><span class="value">30,000</span><span class="hint">DLC 8×L20X；当前 30,000 步</span></div>
       </div>
       <div class="info-line">
         <span class="pill">数据 <strong>已生成</strong></span>
@@ -13,7 +13,7 @@
         <span class="pill">LR <strong>5e-6 / 5e-5</strong></span>
         <span class="pill">采样 <strong>demo 0.50 / branch 0.35 / random 0.15</strong></span>
         <span class="pill">过程分 <strong>Yuheng 完成</strong></span>
-        <span class="pill">训练 <strong>运行中 · step 2,149</strong></span>
+        <span class="pill">训练 <strong>已完成 · step 30,000</strong></span>
       </div>
     </div>
 
@@ -26,12 +26,12 @@
         <tr><td><strong>合计</strong></td><td><strong>15,454 帧</strong></td><td><strong>82,454 帧</strong></td><td>约 5.3 倍；有效分支 triplet 22,987</td></tr>
       </tbody></table></div>
       <p class="note">分支 train / val 按 episode 切分：900 / 100 个分支点，对应 20,687 / 2,300 个有效 triplet（共 22,987，13 个点因轨迹末尾不足 L 无效）。分支点覆盖整条轨迹，不再只取 20%–60% 段。</p>
-      <p class="note"><strong>实际构建：</strong>输出目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac/task9_v33_scale</code>；新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB），demo 4,454 帧复用 task9_20hz。当前 <code>jepa_ac</code> 共 86.3 GB，<code>/mnt/data</code> 剩余约 1535 GB。Yuheng 状态：Yuheng 完成；训练：运行中 · step 2,149。</p>
+      <p class="note"><strong>实际构建：</strong>输出目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac/task9_v33_scale</code>；新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB），demo 4,454 帧复用 task9_20hz。当前 <code>jepa_ac</code> 共 86.3 GB，<code>/mnt/data</code> 剩余约 1760 GB。Yuheng 状态：Yuheng 完成；训练：已完成 · step 30,000。</p>
     </div>
 
     <div class="card section-gap">
       <h2>2. 构建前存储基线：feature 缓存是大头</h2>
-      <p class="card-sub">以下为 82,454 帧新数据构建前的快照（不含 task9_v33_scale）：目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac</code> 约 <strong>14.8 GB</strong>。构建后含新数据共 86.3 GB，<code>/mnt/data</code> 剩余约 1535 GB。</p>
+      <p class="card-sub">以下为 82,454 帧新数据构建前的快照（不含 task9_v33_scale）：目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac</code> 约 <strong>14.8 GB</strong>。构建后含新数据共 86.3 GB，<code>/mnt/data</code> 剩余约 1760 GB。</p>
       <div class="kpi">
         <div class="item"><span class="label">总占用</span><span class="value">14.8 GB</span><span class="hint">约 13.7 GiB</span></div>
         <div class="item"><span class="label">feature 缓存</span><span class="value" style="color:#dc2626">11.6 GB</span><span class="hint">78.6% · 大头</span></div>
@@ -111,7 +111,7 @@
         <tr><td>耗时</td><td>36.7 min</td><td>约 16–18 h（4090）</td><td>预计约 9–11 h（含评测；待首个 1k 评测确认）</td></tr>
         <tr><td>显存</td><td>—</td><td>B16 峰值 32.7 GB（4090 46 GB）</td><td>B48 demo K=6 约 <strong>105 GB</strong> / 143.8 GB（L20X）；branch12 约 18 GB</td></tr>
       </tbody></table></div>
-      <p class="note">实际新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB）；当前 <code>/mnt/data</code> 剩余约 1535 GB。DLC 作业使用 CPFS 代码快照、StarVLA 预建 venv 与容器路径 <code>/mnt/data/users/alex/...</code>；详见 <code>docs/guides/dlc-training/SKILL.md</code> 与 <code>docs/perf/task9_v33_8gpu_training_2026-12-26.md</code>。</p>
+      <p class="note">实际新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB）；当前 <code>/mnt/data</code> 剩余约 1760 GB。DLC 作业使用 CPFS 代码快照、StarVLA 预建 venv 与容器路径 <code>/mnt/data/users/alex/...</code>；详见 <code>docs/guides/dlc-training/SKILL.md</code> 与 <code>docs/perf/task9_v33_8gpu_training_2026-12-26.md</code>。</p>
     </div>
 
     <div class="card section-gap">
@@ -150,4 +150,70 @@
         </div>
       </div>
       <p class="note">说明：旧 4fps 缓存已于 2026-12-25 删除；int8 与在线编码已决定不做/暂不考虑；其他文件未删除。</p>
+    </div>
+    
+    <div class="card section-gap" id="panel-v33-results">
+      <h2>8. v3.3 规模化 30k 训练结果（DLC 8×L20X）</h2>
+      <p class="card-sub">作业 <code>dlc1qtohzfu528ea</code> 已完成 30k 步；每卡 batch 48、branch 12、LR 5e-6/5e-5；31 次验证（step 0 + 每 1k）。验证口径：val_per_l=32、2300 个 branch val triplet、demo/random/branch 与 Yuheng 4B 过程分。</p>
+      <div class="kpi">
+        <div class="item"><span class="label">best val mean_core</span><span class="value" style="color:#2563eb">0.3221</span><span class="hint">step 23,000 · step0 0.6794</span></div>
+        <div class="item"><span class="label">best branch full</span><span class="value" style="color:#dc2626">0.9569</span><span class="hint">step 26,000 · step0 0.6896</span></div>
+        <div class="item"><span class="label">branch dev</span><span class="value" style="color:#b45309">0.3335</span><span class="hint">chance 1/3 · 仍未解决</span></div>
+        <div class="item"><span class="label">random K1 L1</span><span class="value" style="color:#0e9384">0.0219</span><span class="hint">step0 0.1806</span></div>
+      </div>
+      <div class="info-line">
+        <span class="pill">30k 步 <strong>Succeeded</strong></span>
+        <span class="pill">训练墙钟 <strong>~8.6 h</strong></span>
+        <span class="pill">纯训练 step_sec 合计 <strong>6.41 h</strong></span>
+        <span class="pill">峰值显存 <strong>96.9 GB</strong></span>
+        <span class="pill">评测 <strong>31 次</strong></span>
+      </div>
+      <h3>验证指标（同口径）</h3>
+      <div class="table-wrap"><table><thead><tr><th>checkpoint</th><th>step</th><th>mean_core</th><th>mean_total</th><th>branch full</th><th>branch dev</th><th>corr_l1</th><th>random K1</th><th>random K2</th></tr></thead><tbody>
+      <tr><td>step 0（v3.2 best）</td><td>0</td><td><strong>0.6794</strong></td><td>0.7625</td><td>0.6896</td><td>0.3336</td><td>0.1525</td><td>0.1806</td><td>0.1766</td></tr><tr><td>best_core</td><td>23,000</td><td><strong>0.3221</strong></td><td>0.3438</td><td>0.9511</td><td>0.3333</td><td>0.0294</td><td>0.0230</td><td>0.0228</td></tr><tr><td>best_branch</td><td>26,000</td><td><strong>0.3440</strong></td><td>0.3647</td><td>0.9569</td><td>0.3336</td><td>0.0285</td><td>0.0219</td><td>0.0215</td></tr><tr><td>last</td><td>30,000</td><td><strong>0.3496</strong></td><td>0.3709</td><td>0.9566</td><td>0.3335</td><td>0.0280</td><td>0.0219</td><td>0.0212</td></tr></tbody></table></div>
+      
+      <h3>G0.5 离线动作排序（8 个 informative 点 / 23 对）</h3>
+      <div class="table-wrap"><table><thead><tr><th>checkpoint</th><th>Top-1</th><th>Pairwise</th><th>Spearman Δp</th></tr></thead><tbody>
+      <tr><td>2,500 / step 2k</td><td>5/8</td><td>19/23</td><td>0.394</td></tr><tr><td>5,000 / step 5k</td><td>7/8</td><td>21/23</td><td>0.605</td></tr><tr><td>10,000 / step 10k</td><td>7/8</td><td>20/23</td><td>0.595</td></tr><tr><td>15,000 / step 15k</td><td>7/8</td><td>20/23</td><td>0.396</td></tr><tr><td>20,000 / step 20k</td><td>6/8</td><td>19/23</td><td>0.576</td></tr><tr><td>22,500 / step 22k</td><td>7/8</td><td>20/23</td><td>0.633</td></tr><tr><td>30,000 / step 30k</td><td>5/8</td><td>18/23</td><td>0.410</td></tr><tr><td>23,000 / best_core</td><td>7/8</td><td>21/23</td><td>0.650</td></tr><tr><td>26,000 / best_branch</td><td>5/8</td><td>18/23</td><td>0.482</td></tr><tr><td>C2 state-δ</td><td>5/8</td><td>19/23</td><td>0.646</td></tr><tr><td>v3.2 raw-scratch best_core</td><td>5/8</td><td>19/23</td><td>0.541</td></tr></tbody></table></div>
+      <p class="note">最佳为 step 23k 的 <code>best.pt</code>：Top-1 7/8、Pairwise 21/23、Spearman 0.650；step 25k 后回落。样本很小（8 点），不能当强统计结论。</p>
+
+      
+      <h3>task9 闭环 MPC（3 个初始状态 45/46/47，G0.5 AR 20k）</h3>
+      <div class="table-wrap"><table><thead><tr><th>方法 / checkpoint</th><th>45</th><th>46</th><th>47</th><th>平均步数</th><th>成功</th></tr></thead><tbody>
+      <tr><td>G0.5 baseline</td><td>106</td><td>150</td><td>110</td><td><strong>122.0</strong></td><td>3/3</td></tr><tr><td>C2 state-δ MPC</td><td>97</td><td>140</td><td>103</td><td><strong>113.3</strong></td><td>3/3</td></tr><tr><td>raw fine-tune MPC</td><td>97</td><td>126</td><td>103</td><td><strong>108.7</strong></td><td>3/3</td></tr><tr><td>raw from-scratch MPC</td><td>106</td><td>119</td><td>104</td><td><strong>109.7</strong></td><td>3/3</td></tr><tr><td>v3.3 best (23k)</td><td>113</td><td>126</td><td>100</td><td><strong>113.0</strong></td><td>3/3</td></tr><tr><td>v3.3 step5k</td><td>102</td><td>135</td><td>104</td><td><strong>113.7</strong></td><td>3/3</td></tr><tr><td>v3.3 best branch (26k)</td><td>113</td><td>129</td><td>99</td><td><strong>113.7</strong></td><td>3/3</td></tr><tr><td>v3.3 last (30k)</td><td>113</td><td>126</td><td>99</td><td><strong>112.7</strong></td><td>3/3</td></tr></tbody></table></div>
+      <p class="note">所有方法 3/3 成功。v3.3 最好的平均步数约 112.7–113.7，仍慢于旧 raw fine-tune 108.7 / raw from-scratch 109.7；离线 val/G0.5 排序的提升没有转化为闭环收益。</p>
+
+      <div class="grid2" style="margin-top:14px">
+        <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_loss_total.png" alt="v33 loss"><div class="figure-cap">train demo/random/branch loss（rolling mean）与验证</div></div>
+        <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_val_branch.png" alt="v33 branch"><div class="figure-cap">branch full/dev 匹配与 latent / token-deviation L1</div></div>
+        <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_g05_ranking.png" alt="v33 G0.5 ranking"><div class="figure-cap">G0.5 离线排序随训练步数；best_core 23k 最优</div></div>
+        <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_mpc.png" alt="v33 MPC"><div class="figure-cap">task9 闭环 MPC：炉灶 qpos 与平均控制步</div></div>
+      </div>
+      <p class="note"><strong>结论：</strong>规模训练把 val mean_core 从 0.6794 降到 0.3496（best 0.3221@23k）、branch full 0.6896→0.9566（best 0.9569@26k），但 branch dev 仍是 chance；G0.5 排序最佳点是 23k（7/8、21/23、0.650），闭环 MPC 没有超过旧 raw-scratch（113.0 vs 109.7；所有方法 3/3）。详见 <a href="reports/Task9_VJEPA_AR_Value_v33_scale实验报告.md">完整实验报告</a> 与 <a href="reports/task9_v33_8gpu_training_2026-12-26.md">性能报告</a>。</p>
+    </div>
+
+    
+    <div class="card section-gap" id="panel-perf">
+      <h2>9. GPU 性能优化结论（8×L20X · DDP）</h2>
+      <p class="card-sub">train-perf-tuning 方法：固定 demo K=6 最坏情形、20 步（跳前 5 步）、8 卡 DDP、显存/利用率为 5 s nvidia-smi 采样。详细报告：<a href="reports/task9_v33_8gpu_training_2026-12-26.md">task9 v3.3 8×L20X 训练性能调优</a>。</p>
+      <div class="kpi">
+        <div class="item"><span class="label">采用每卡 batch</span><span class="value">48</span><span class="hint">全局 384 · branch 12/96</span></div>
+        <div class="item"><span class="label">吞吐（demo K6）</span><span class="value">230.2</span><span class="hint">samples/s · B4 24.3</span></div>
+        <div class="item"><span class="label">显存</span><span class="value">105.1</span><span class="hint">GB / 143.8 GB（L20X）</span></div>
+        <div class="item"><span class="label">同步</span><span class="value">0.01–0.04</span><span class="hint">s/步 · all-reduce 非瓶颈</span></div>
+      </div>
+      <h3>batch 扫描（固定 demo K=6）</h3>
+      <div class="table-wrap"><table><thead><tr><th>每卡 batch</th><th>全局</th><th>步时 ms</th><th>samples/s</th><th>噪声</th><th>torch 峰值 GB</th><th>nvidia 峰值 GB</th><th>利用率均值 / p80</th></tr></thead><tbody>
+      <tr><td>4</td><td>32</td><td>1318.7</td><td><strong>24.3</strong></td><td>±4.4%</td><td>13.4</td><td>17.2</td><td>33 / 44</td></tr><tr><td>8</td><td>64</td><td>1336.9</td><td><strong>47.9</strong></td><td>±3.8%</td><td>21.0</td><td>25.1</td><td>31 / 37</td></tr><tr><td>16</td><td>128</td><td>1355.8</td><td><strong>94.4</strong></td><td>±3.3%</td><td>36.2</td><td>40.8</td><td>48 / 70</td></tr><tr><td>32</td><td>256</td><td>1443.2</td><td><strong>177.4</strong></td><td>±2.9%</td><td>66.6</td><td>73.5</td><td>59 / 100</td></tr><tr class="highlight"><td>48</td><td>384</td><td>1668.4</td><td><strong>230.2</strong></td><td>±2.5%</td><td>96.9</td><td>105.1</td><td>74 / 100</td></tr><tr><td>64</td><td>512</td><td>1896.8</td><td><strong>269.9</strong></td><td>±2.7%</td><td>127.3</td><td>139.5</td><td>75 / 100</td></tr></tbody></table></div>
+      <h3 style="margin-top:16px">阶段耗时（B48, demo K=6, median）</h3>
+      <div class="table-wrap"><table><thead><tr><th>配置</th><th>forward s</th><th>backward s</th><th>all-reduce s</th><th>optimizer s</th><th>总 s</th></tr></thead><tbody>
+      <tr><td>无 GC freeze</td><td>0.845</td><td>0.809</td><td>0.011</td><td>0.011</td><td><strong>1.680</strong></td></tr><tr><td>GC freeze</td><td>0.764</td><td>0.813</td><td>0.037</td><td>0.011</td><td><strong>1.636</strong></td></tr></tbody></table></div>
+      <ul class="report-list" style="margin-top:14px">
+        <li><strong>batch 是主要收益</strong>：B4→B48 吞吐 24.3→230.2 samples/s（×9.5），步时只从 1.32 s 升到 1.67 s；B48 峰值 105.1/143.8 GB，留约 39 GB。</li>
+        <li><strong>B64 不采用</strong>：269.9 samples/s（+17%），但 nvidia 峰值 139.5 GB，距上限约 4 GB；长跑风险大于收益。</li>
+        <li><strong>不是通信瓶颈</strong>：B48 forward 0.76 s、backward 0.81 s，显式 all-reduce 仅 0.01–0.04 s/步；GC freeze 中位步时 1.680→1.636 s（小样本，低风险启用）。</li>
+        <li><strong>实际混合源利用率约 42%</strong>，低于固定 demo K=6 的 74%：K=0..6 造成短步、branch 步更短、每步 source/K 广播开销；按平均 global batch 288 与 0.79 s/步约 360 samples/s。</li>
+        <li><strong>评测开销</strong>：完整 val 实测约 255 s/次（rank0-only），故 eval 间隔 500→1000；分布式评测尚未实现。</li>
+        <li><strong>未做</strong>：torch.compile / CUDA Graphs、分布式 eval；它们是进一步提升的方向，不应与本次真实训练结果混淆。</li>
+      </ul>
     </div>

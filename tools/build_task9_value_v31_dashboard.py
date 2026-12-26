@@ -242,10 +242,17 @@ def copy_assets():
         "Task9_VJEPA_AR_Value_v32_raw_scratch实验.md",
         "Task9_VJEPA_AR_Value_v32_task0_fewshot实验.md",
         "Task9_VJEPA_AR_Value_v32_task0_yuheng_progress实验.md",
+        "Task9_VJEPA_AR_Value_v33_scale实验报告.md",
     ]:
         src = DOCS / fn
         if src.exists():
             shutil.copy2(src, reports / fn)
+    for src, name in [
+        (ROOT / "docs/perf/task9_v33_8gpu_training_2026-12-26.md", "task9_v33_8gpu_training_2026-12-26.md"),
+        (ROOT / "docs/guides/dlc-training/SKILL.md", "dlc-training-SKILL.md"),
+    ]:
+        if src.exists():
+            shutil.copy2(src, reports / name)
     for src in DOCS.glob("fig_task9_*.png"):
         shutil.copy2(src, reports / src.name)
     # data figures
@@ -274,7 +281,13 @@ def copy_assets():
                  "fig_task9_task0_fewshot_yuheng_loss_total.png",
                  "fig_task9_task0_fewshot_yuheng_loss_components.png",
                  "fig_task9_task0_progress_yuheng.png",
-                 "fig_task9_task0_libero_demo_refs.png"]:
+                 "fig_task9_task0_libero_demo_refs.png",
+                 "fig_task9_v33_scale_loss_total.png",
+                 "fig_task9_v33_scale_loss_components.png",
+                 "fig_task9_v33_scale_val_branch.png",
+                 "fig_task9_v33_scale_val_random.png",
+                 "fig_task9_v33_scale_g05_ranking.png",
+                 "fig_task9_v33_scale_mpc.png"]:
         src = DOCS / name
         if src.exists():
             shutil.copy2(src, FIGS / name)
@@ -441,6 +454,8 @@ def main():
         ("Task9_VJEPA_AR_Value_v32_raw_scratch实验.md", "raw-from-scratch：从官方 V-JEPA 开始，只用 raw action 训练并跑闭环 MPC"),
         ("Task9_VJEPA_AR_Value_v32_task0_fewshot实验.md", "跨任务 few-shot：task9 预训练 → 3 条 task0 轨迹微调 → 优化 G0.5"),
         ("Task9_VJEPA_AR_Value_v32_task0_yuheng_progress实验.md", "task0 Yuheng progress 修正：LIBERO demo 参考帧 + raw-scratch 微调"),
+        ("Task9_VJEPA_AR_Value_v33_scale实验报告.md", "v3.3 规模化 30k（82,454 帧、Yuheng 分支过程分、8×L20X DDP、G0.5/MPC）"),
+        ("task9_v33_8gpu_training_2026-12-26.md", "v3.3 8×L20X 训练性能调优：batch/显存/利用率、阶段计时与结论"),
     ]
     links_html = "".join(f"<li><a href='reports/{fn}'>{fn}</a> — {desc}</li>" for fn, desc in report_links)
 

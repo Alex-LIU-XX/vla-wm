@@ -1,0 +1,230 @@
+# Task 9 v3.3 规模化训练：82,454 帧、Yuheng 分支过程分与 8×L20X DDP 30k 步
+
+**日期**：2026-12-26  
+**目的**：在 task9 成功 demo + 1,000 个反事实分支点（70,000 帧）+ 100 条随机轨迹（8,000 帧）上，用 Yuheng 4B dense progress 训练 raw-action V-JEPA 世界模型；在 8×L20X DLC 节点上把每卡 batch 放大到 48、训练 30,000 步，观察验证收敛，并检查 G0.5 离线动作排序与闭环 MPC。
+
+## 1. 结论
+
+1. **30k 步 8 卡训练完成**：阿里云 PAI-DLC 单节点 8×L20X，每卡 batch 48（全局 384）、branch batch 12（全局 96），30,000 步；作业 `dlc1qtohzfu528ea` 状态 Succeeded，无 NaN/OOM。训练总墙钟约 8.6 h（step 0 初始验证 + 30 次验证，val 每 1k 步）。
+2. **同一验证口径下相对 step 0 明显改善**（step 0 就是 v3.2 raw-scratch best；`val_per_l=32`，2300 branch val triplet）：
+   - val `mean_core` 0.6794 → **0.3496**；best **0.3221 @ 23k**；
+   - val `mean_total` 0.7625 → **0.3709**；
+   - branch `match_full` 0.6896 → **0.9566**；best 0.9569 @ 26k；
+   - random held-out K=1/2 latent L1 0.1806/0.1766 → **0.0219/0.0212**，明显低于 persistence 0.096/0.106。
+3. **收敛判断**：branch `match_full` 与 random 已进入平台（最后 5 次 branch full 极差 0.0007）；val `mean_core` 在 23k 后围绕 0.34–0.35 波动（最后 5 次极差 2.46%），train total 最后 1k 仍约 0.205（继续缓降）。按“val mean_core 连续 4 次 <1%”尚未严格通过，但验证已无明确下降趋势。**不建议默认继续到 50k**；优先用验证选出的 best checkpoint，若要验证更长训练可另开 50k 对照。
+4. **关键负结果：token-deviation 仍没有被学出来**。branch `match_dev` 从 step 0 的 0.3336 到 30k 的 0.3335，始终是 1/3 chance；branch full 的提升体现在 mean/global latent 与 ranking，而不是逐 token 动作差异。corr_dev 虽从 0.0382 降到 0.0047，但三种分支之间的 dev 差异不足以支持匹配。这一点与 v3.1 的 token-deviation 诊断一致，规模数据没有自动解决它。
+5. **G0.5 离线排序**：`scale_best_core`（step 23k）Top-1 7/8、Pairwise 21/23、Spearman Δp 0.650，优于 v3.2 raw-scratch best（5/8、19/23、0.541）并追平/超过 C2（5/8、19/23、0.646）；但排序在训练后期回落（step 25k–30k 为 6/8→5/8，step 30k 5/8、18/23、0.410），best_branch（26k）也只有 5/8、18/23、0.482。**G0.5 排序与 val mean_core 的最佳点一致（23k），但与 branch full 最佳点（26k）不一致**。
+6. **闭环 MPC**（G0.5 AR 20k policy + task9 初始状态 45/46/47，3 个）：v3.3 `best.pt`（23k）平均 **113.0 步**（113/126/100），全部 3/3 成功；优于 G0.5 baseline 122.0 步，与 C2 state-δ 113.3 步相当，但慢于旧 raw fine-tune 108.7 与 raw from-scratch 109.7 步。补测 step5k / best_branch / 30k 分别为 113.7/113.7/112.7 步，均未超过旧 raw-scratch；**离线 val/G0.5 排序的提升没有转化为闭环控制步数提升**。
+
+![loss](fig_task9_v33_scale_loss_total.png)
+
+## 2. 训练设置
+
+### 2.1 数据
+
+| 数据 | 规模 | 说明 |
+| --- | ---: | --- |
+| 成功 demo | 50 eps / 4,454 steps | train 45 eps（383–427），val 5 eps（428–432） |
+| 反事实分支 | 1,000 点 / 70,000 帧 | 50 条成功 demo 各 20 个点；每点 3 类 × 23 个 L（10..32） |
+| 随机轨迹 | 100 eps × 80 步 / 8,000 帧 | 覆盖 task 外状态/动作 |
+| 合计 | **82,454 帧** | demo + 78,000 新帧 |
+
+- branch train/val 按 episode 切：900 / 100 个点，对应 **20,687 / 2,300 个有效 triplet**（13 个点因轨迹末尾不足 L 无效）。
+- random 1000–1079 train / 1080–1099 val。
+- 原始采集帧已修正 robosuite `agentview_image` 的 180° 翻转；branch start frame 与 demo 同帧直接 MAD 7.78，翻转后 73.55。
+- 新数据目录 71.6 GB（feature 56.2 GB + raw 15.3 GB）；本训练读取离线 fp16 feature、state7、raw OSC action 与 progress，不做在线编码。
+
+### 2.2 过程分
+
+所有过程分统一由 Yuheng 4B dense progress 生成，参考帧为 LIBERO demo ep383 的 raw step 0/15/30/45/60/75，参考 progress 0..1。
+
+- branch 70k：`branch_progress.npy [1000,3,23]`、`branch_start_progress.npy [1000]`；
+- random 8k：`random_progress.npy [8000]`；
+- 质量检查：correct/opposite/random 平均 0.548/0.168/0.398；`Δp>0` 比例 94.4%/12.0%/75.0%；start progress 与 demo 步号的 episode 内 Spearman 均值 0.975。
+- 本训练把 branch/random 的 Yuheng progress 直接用于 value/reward/cum loss（weight 各 5）。
+
+### 2.3 模型与优化
+
+- 模型：`ACValuePredictorV31`（326.2M 可训练参数）；官方 V-JEPA 2-AC predictor 初始化；raw 7D OSC action；`use_token_film=True`、三个 adapter（token/channel/centered）均关闭（其输出参数保持零初始化）。
+- 起点：v3.2 raw-scratch best（`task9_vjepa_value_v32_raw_scratch_seed0_best.pt`）；`task9_20hz` + `task9_v33_scale` 数据。
+- 损失：`L_latent = mean + 2.5*dev`；`5*(value+reward+cum)`；`rank=1`、`rank_dev=2`（margin 0.02）；`0.5*state_readout`。
+- DLC 8 卡：每卡 batch 48、branch batch 12；source 概率 demo/branch/random = 0.50/0.35/0.15；30k 步；warmup 500；AdamW base LR 5e-6 / new LR 5e-5；seed 0；GC freeze。
+- 验证：step 0 与每 1,000 步；`val_per_l=32`；branch 验证 2,300 个 triplet；random 验证固定 16 个 K=1/K=2 窗口。checkpoint 每 2,500 步保存。
+- 与最初单卡计划的差异：全局 batch 16 → 384（每卡 48）；branch batch 4 → 12；eval 间隔 500 → 1,000（实测单次 eval 约 240–255 s）。LR 没有按 global batch 放大，是保守选择；因此“30k 步”的样本预算远大于原计划。
+- 训练数据实际覆盖：demo 14,977 步、branch 10,532 步、random 4,491 步；约 5.75M demo window、1.01M branch group（3.03M 条 branch 序列）、1.72M random window 被采样。
+
+## 3. 训练曲线
+
+![loss components](fig_task9_v33_scale_loss_components.png)
+
+- train total（rolling mean）在 demo/random/branch 上都持续下降；最后 1k 步均值 0.2048（demo/random/branch 分别约 0.18/0.09/0.31）。
+- 最后 1k 步分项均值：latent 0.0662、value 0.0072、reward 0.0069、cum 0.0064、rank 0.0008、rank_dev 0.0130、state 0.0185。
+- 总步时 `step_sec` 均值 0.769 s（demo 0.95、branch 0.50、random 0.81 s）；纯训练计时合计约 6.41 h；剩余约 2 h 是 31 次完整验证。
+
+![val branch](fig_task9_v33_scale_val_branch.png)
+
+- branch full 从 0.6896 快速上升，20k 后进入 0.95+ 平台；branch dev 始终在 0.333（chance）。
+- branch corr/opp/rand 的 own-target L1 都下降，corr 与 opp 很接近，random 略高；三种分支之间的 token-deviation 差异仍不足以支持 dev 匹配。
+- token-deviation L1 也下降到约 0.005–0.008，但三种分支间差异仍不足以让 dev 匹配超过 chance。
+
+![val random](fig_task9_v33_scale_val_random.png)
+
+- held-out random K=1/2 latent L1 持续下降至 ~0.021 并在 26k 后基本平；persistence 在 ~0.10。
+- 说明模型已经能预测随机轨迹的下一步 latent，而不是只拟合 demo 的成功模式。
+
+## 4. 验证结果
+
+### 4.1 主要指标随训练步数
+
+| step | val mean_core | val mean_total | branch full | branch dev | branch corr_l1 | random K1 L1 | random K2 L1 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0（v3.2 best） | 0.6794 | 0.7625 | 0.6896 | 0.3336 | 0.1525 | 0.1806 | 0.1766 |
+| 1,000 | 0.6164 | 0.6876 | 0.7337 | 0.3330 | 0.1352 | 0.1561 | 0.1539 |
+| 5,000 | 0.4540 | 0.4995 | 0.8079 | 0.3342 | 0.0879 | 0.1034 | 0.0860 |
+| 10,000 | 0.4799 | 0.5168 | 0.8793 | 0.3341 | 0.0521 | 0.0607 | 0.0535 |
+| 15,000 | 0.4634 | 0.4893 | 0.9340 | 0.3336 | 0.0407 | 0.0407 | 0.0373 |
+| 20,000 | 0.3613 | 0.3846 | 0.9505 | 0.3338 | 0.0326 | 0.0283 | 0.0275 |
+| 23,000（best core） | **0.3221** | **0.3438** | 0.9511 | 0.3333 | 0.0294 | 0.0230 | 0.0228 |
+| 26,000（best branch） | 0.3440 | 0.3647 | **0.9569** | 0.3336 | 0.0285 | 0.0219 | 0.0215 |
+| 30,000（last） | 0.3496 | 0.3709 | 0.9566 | 0.3335 | 0.0280 | 0.0219 | 0.0212 |
+
+### 4.2 step 30,000 的 K 分解
+
+| K | core_total | total | value | reward | cum | state | rank | rank_dev |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 0.0685 | 0.0698 | 0.0137 | 0 | 0 | 0.0026 | 0 | 0 |
+| 1 | 0.4838 | 0.5184 | 0.0310 | 0.0286 | 0.0286 | 0.0331 | 0.0004 | 0.0088 |
+| 2 | 0.4477 | 0.4753 | 0.0274 | 0.0274 | 0.0251 | 0.0407 | 0.0001 | 0.0035 |
+| 3 | 0.4053 | 0.4302 | 0.0231 | 0.0261 | 0.0216 | 0.0442 | 0.0001 | 0.0013 |
+| 4 | 0.3354 | 0.3564 | 0.0189 | 0.0211 | 0.0174 | 0.0398 | 0.0000 | 0.0005 |
+| 5 | 0.3350 | 0.3556 | 0.0181 | 0.0218 | 0.0172 | 0.0408 | 0.0000 | 0.0001 |
+| 6 | 0.3712 | 0.3907 | 0.0189 | 0.0269 | 0.0186 | 0.0389 | 0.0000 | 0.0000 |
+
+- K=1 的 core 最高，K=4/5 较低；K 增大时 rank_dev 项趋近 0，但在 dev 指标上并没有转化为匹配能力。
+- K0 的 progress/value 误差 0.0137，state 0.0026（state readout 是对机器人 7D state，不是炉灶 qpos）。
+- branch match_dev 0.3335 与 30k 的 K0..6 mean_core 改进并存，说明目前优势主要是全局 latent / mean progress 与全体动作排序。
+
+## 5. 收敛判断
+
+- **已经稳定的指标**：branch `match_full` 最后 5 次（26k–30k）0.9569/0.9562/0.9568/0.9565/0.9566，极差 0.0007；random K1/K2 从 26k 起基本不降。
+- **仍未严格满足原判据的指标**：val mean_core 最后 5 次 0.3440/0.3514/0.3464/0.3525/0.3496，极差 2.46%；有 ±1% 级波动。最佳在 23k，之后没有明确突破。
+- train total 从 25k 的约 0.214 降到 30k 的约 0.205，仍在缓降，但验证不再同步改善；在当前数据规模下更像是已进入平台/轻微过拟合，而不是明显欠训练。
+- 因此建议：**保留 30k 结果，以下游表现选择 best；默认不继续 50k**。若要做 50k，建议作为独立实验并用验证/G0.5/MPC 对比，不要覆盖本次结果。
+
+## 6. G0.5 离线动作排序
+
+### 6.1 结果
+
+| 训练 step / checkpoint | Top-1 | Pairwise | Spearman Δp |
+| --- | ---: | ---: | ---: |
+| 2,500 | 5/8 | 19/23 | 0.394 |
+| 5,000 | 7/8 | 21/23 | 0.605 |
+| 7,500 | 6/8 | 19/23 | 0.560 |
+| 10,000 | 7/8 | 20/23 | 0.595 |
+| 12,500 | 7/8 | 20/23 | 0.546 |
+| 15,000 | 7/8 | 20/23 | 0.396 |
+| 17,500 | 7/8 | 20/23 | 0.586 |
+| 20,000 | 6/8 | 19/23 | 0.576 |
+| 22,500 | 7/8 | 20/23 | 0.633 |
+| **23,000 / best core** | **7/8** | **21/23** | **0.650** |
+| 25,000 | 6/8 | 19/23 | 0.552 |
+| **26,000 / best branch** | **5/8** | **18/23** | **0.482** |
+| 27,500 | 5/8 | 18/23 | 0.386 |
+| 30,000 / last | 5/8 | 18/23 | 0.410 |
+
+旧基线（同一 G0.5 分支集，8 个 informative 点）：v3.2 raw-scratch best_core 5/8、19/23、0.541；v3.2 raw-scratch best_branch 5/8、19/23、0.598；C2 state-δ 5/8、19/23、0.646。
+
+![G0.5 ranking](fig_task9_v33_scale_g05_ranking.png)
+
+### 6.2 解读
+
+- **G0.5 排序在训练中期达到最好，后期回落**：step 5k–22.5k 大多数为 7/8、20/23–21/23；step 23k `best_core` 达到 7/8、21/23、0.650，追平 C2 的 Spearman，Top-1/Pairwise 好于旧 raw-scratch 与 C2；step 25k 后跌至 5/8、18/23。
+- **排序最佳点与 val mean_core 最佳点一致（23k），但与 branch full 最佳点（26k）不一致**：`best_branch` 的 0.9569 没有转化成 G0.5 排序（5/8、18/23、0.482）。这说明“未来 latent 拟合更好”不等于“动作排序更好”；下游选择应看动作比较，而不是只看 branch full。
+- **样本很小**：只有 10 个 G0.5 点/8 个 informative、23 个有效 pair；从 5/8 到 7/8 只是 2 个任务，不能作为强统计结论。step 23k 的 0.650 与 C2 的 0.646 在数值上并列，不能声称超过 C2。
+- 由于排序在 late training 变差，如果用于 G0.5 排序，推荐 **23k 的 `best.pt`**；不要用最后 30k checkpoint。
+
+
+
+## 7. task9 闭环 MPC
+
+### 7.1 方法
+
+- 环境：task9（LIBERO-Goal task 7，turn on the stove），G0.5 AR 20k policy server，初始状态 45/46/47，`max_steps=300`，10 步 action chunk，5 个候选动作；MPC 选择世界模型预测 next-progress 最大的候选。
+- 对比：G0.5 baseline、C2 state-delta MPC、raw fine-tune MPC、raw from-scratch MPC（均为历史结果）；新模型主比较用 `best.pt`（step 23k），另补测 step 5k、best_branch（26k）与 step30k，观察训练阶段对控制的影响。
+
+### 7.2 结果
+
+| 方法 / checkpoint | init 45 | init 46 | init 47 | 平均步数 | 成功 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| G0.5 baseline | 106 | 150 | 110 | 122.0 | 3/3 |
+| C2 state-δ MPC | 97 | 140 | 103 | 113.3 | 3/3 |
+| raw fine-tune MPC | 97 | 126 | 103 | 108.7 | 3/3 |
+| raw from-scratch MPC | 106 | 119 | 104 | 109.7 | 3/3 |
+| **v3.3 best (23k)** | 113 | 126 | 100 | **113.0** | 3/3 |
+| v3.3 step 5k | 102 | 135 | 104 | 113.7 | 3/3 |
+| v3.3 best_branch (26k) | 113 | 129 | 99 | 113.7 | 3/3 |
+| v3.3 last (30k) | 113 | 126 | 99 | 112.7 | 3/3 |
+
+![MPC](fig_task9_v33_scale_mpc.png)
+
+### 7.3 解读
+
+- 所有方法均 3/3 成功；v3.3 最好的是 30k（112.7 步），但只比 23k best 少 0.3 步、比 raw-scratch 多 3 步，3 个初始状态的差异不足以区分这些 checkpoint。
+- 与旧模型相比，v3.3 的优势没有出现在闭环 MPC 中：`best.pt` 113.0 步，仍慢于 raw fine-tune（108.7）与 raw from-scratch（109.7）；与 C2（113.3）相当。具体到初始状态：47 是 v3.3 最好（99–100 步，旧方法 103–110），45 是 v3.3 最差（113 步，旧 raw 97–106），46 在中间（126–135 步）。
+- **闭环控制没有得到与离线指标一致的收益**。最可能的原因是：当前动作选择只依赖 process head 的 next-progress 标量，而 v3.3 的改进主要来自验证 global latent/mean 拟合与 branch full；branch `match_dev` 仍为 chance，模型并没有学会 token-level 动作差异。也不排除小样本（3 个初始状态、单个 policy）和候选动作设计的噪声。
+- 结论：**在 G0.5 控制任务上，v3.3 没有超过旧的 raw-scratch**；需要谨慎把离线 val 提升当作控制收益。下一步应直接优化动作排序目标/候选选择，而不是仅增大 next-latent 训练规模。
+
+
+
+## 8. 结论与限制
+
+### 支持什么
+
+- 82,454 帧（含 70k Yuheng branch progress）与 8×L20X DDP 30k 训练是稳定有效的：val mean_core 0.6794→0.3496（best 0.3221@23k），branch full 0.6896→0.9566（best 0.9569@26k），random K=1/2 L1 降到约 0.021。
+- 训练后期在 val 上已基本进入平台；`best.pt`（23k）同时是最好的离线 G0.5 排序点（Top-1 7/8、Pairwise 21/23、Spearman 0.650），比 v3.2 raw-scratch（5/8、19/23、0.541）好，与 C2 的粗排序/相关性相当。
+- 以下游 G0.5 排序为目标，建议使用 step 23k 的 `best.pt`；若更看重 branch full 可用 26k 的 best_branch，但它没有带来 G0.5 收益。
+
+### 还需要注意
+
+1. **token-deviation 仍是核心未解问题**：branch match_dev 始终 0.333（chance），K 越大 rank_dev 越接近 0；v3.3 的规模训练没有解决 v3.1 的 token-level 动作区分问题。
+2. **闭环没有提升**：MPC 平均 113.0 步（best）没有超过旧 raw-scratch 109.7 / raw fine-tune 108.7；3 个初始状态的差异有限，且当前候选动作/控制策略相同。不能把离线 val/G0.5 排序的提升等同于控制收益。
+3. **验证噪声与 best 选择**：val mean_core 在 23k 后波动没有继续显著改善；训练 total 仍在缓降，30k 的验证 best 不是 last。下游使用应明确选哪个 checkpoint，不要默认用 last。
+4. **统计规模小**：G0.5 排序只有 8 个 informative 点/23 对；MPC 只有 3 个初始状态、1 个 policy、1 个 seed。Top-1 从 5/8 到 7/8 只是 2 个任务，需要更多任务/seed 验证。
+5. **训练预算很大**：全局 batch 384 × 30k 步约采样 5.75M demo window、1.01M branch group、1.72M random window；这已经是对 20k/70k 数据的多轮覆盖。LR 没有按 global batch 放大，故比较是“规模+步数”的组合效应，不是单独的 batch 效应。
+6. **环境变慢/硬件**：8×L20X 单节点；固定 demo K=6 的 B48 活跃 GPU 利用率约 74%，混合源约 42%；eval rank0-only 255 s/次。性能细节与负结果在 `docs/perf/task9_v33_8gpu_training_2026-12-26.md`。
+
+### 建议的后续顺序
+
+1. 用 `best.pt`（23k）作为 v3.3 下游默认 checkpoint；保留 `best_branch.pt` 作为 branch-full 对照。
+2. 针对 token-deviation 设计直接目标（dev ranking、qpos/Δqpos head、动作对/三元组），不要只扩大 next-latent 数据。
+3. 在更多 task9 初始状态和至少 2–3 个 seed 上重复 MPC/G0.5 排序；当前 3 状态差异不能作显著结论。
+4. 若继续训练，先做 50k 对照并锁定 eval 选择标准；同时评估更小 global batch / 更高 LR 的独立实验，而非直接续跑当前 run。
+
+
+## 9. 资产与复现
+
+- 本报告：`docs/创新点/Task9_VJEPA_AR_Value_v33_scale实验报告.md`
+- 图：
+  - `fig_task9_v33_scale_loss_total.png`
+  - `fig_task9_v33_scale_loss_components.png`
+  - `fig_task9_v33_scale_val_branch.png`
+  - `fig_task9_v33_scale_val_random.png`
+  - `fig_task9_v33_scale_g05_ranking.png`
+  - `fig_task9_v33_scale_mpc.png`
+- 训练数据：`/mnt/data/wm_robust_vla_data/jepa_ac/task9_20hz`、`task9_v33_scale`
+- 权重：`/mnt/data/wm_robust_vla_weights/task9_vjepa_value_v33_scale/`
+  - `task9_vjepa_value_v33_scale_seed0_best.pt`（step 23k，best core）
+  - `..._best_branch.pt`（step 26k）
+  - `..._step{2500..30000}.pt`、`..._last.pt`
+- 训练日志：`..._train.jsonl`、`..._val.jsonl`、`dlc_train.log`、`gpu_metrics.csv`、`..._config.json`
+- G0.5 排序：`results/g05_task9_action_scoring/scale_*_scoring.json`
+- MPC：`results/g05_task9_action_scoring/mpc_v33_scale_best/`、`mpc_v33_scale_step5000/`、`mpc_v33_scale_best_branch/`、`mpc_v33_scale_step30000/`
+- 代码：`run/train_task9_vjepa_value_v31.py --raw-action`；DLC 启动 skill 见 `docs/guides/dlc-training/SKILL.md`；性能报告见 `docs/perf/task9_v33_8gpu_training_2026-12-26.md`。
+
+### 最小复现命令
+
+```bash
+cd /root/workspace/vla-wm
+bash scripts/dlc/launch_task9_v33_scale.sh --run-id wm_v33_scale_8gpu --name wm-v33-scale-8gpu
+# 等价关键参数：8×L20X / 每卡 batch48 / branch12 / 30k / eval1000 / save2500 / LR 5e-6,5e-5
+```

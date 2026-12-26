@@ -36,6 +36,7 @@
 - task9 G0.5 闭环 MPC 实验（C2 过程分数 vs baseline vs 固定候选对照）：[`docs/创新点/Task9_G05_闭环MPC实验.md`](docs/创新点/Task9_G05_闭环MPC实验.md)
 - task9 v3.2 raw-action 世界模型（不用 oracle，直接用 raw OSC 动作训练）：[`docs/创新点/Task9_VJEPA_AR_Value_v32_raw_action实验.md`](docs/创新点/Task9_VJEPA_AR_Value_v32_raw_action实验.md)
 - task9 v3.2 raw-from-scratch（从官方 V-JEPA predictor 开始，不用 C2/v3 state-delta 权重，raw 训练 + 闭环 MPC）：[`docs/创新点/Task9_VJEPA_AR_Value_v32_raw_scratch实验.md`](docs/创新点/Task9_VJEPA_AR_Value_v32_raw_scratch实验.md)
+- **task9 v3.3 规模化训练（82,454 帧、70k Yuheng branch progress、8×L20X DDP 30k 步；val best 0.3221@23k，G0.5 排序和闭环 MPC 结果）**：[`docs/创新点/Task9_VJEPA_AR_Value_v33_scale实验报告.md`](docs/创新点/Task9_VJEPA_AR_Value_v33_scale实验报告.md)
 - task9 → task0 跨任务 few-shot（3 条 task0 轨迹微调，再用于 G0.5 闭环）：[`docs/创新点/Task9_VJEPA_AR_Value_v32_task0_fewshot实验.md`](docs/创新点/Task9_VJEPA_AR_Value_v32_task0_fewshot实验.md)
 - task0 Yuheng progress 修正（LIBERO demo 参考帧 + Yuheng dense progress，只重训 raw-scratch，再评估 G0.5 闭环）：[`docs/创新点/Task9_VJEPA_AR_Value_v32_task0_yuheng_progress实验.md`](docs/创新点/Task9_VJEPA_AR_Value_v32_task0_yuheng_progress实验.md)
 - 世界模型训练现状单页（训练路线、损失函数、task9/task0 结果；自包含 HTML）：[`results/task9_value_v31_dashboard/training_status.html`](results/task9_value_v31_dashboard/training_status.html)
