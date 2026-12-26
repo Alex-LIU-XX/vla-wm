@@ -28,6 +28,7 @@ def build_v33_results_card():
     ts = _load_json(ROOT / "results/task9_v33_scale/training_summary.json")
     g05 = _load_json(ROOT / "results/g05_task9_action_scoring/v33_scale_scoring_summary.json")
     mpc = _load_json(ROOT / "results/g05_task9_action_scoring/v33_scale_mpc_summary.json")
+    s500 = _load_json(ROOT / "results/g05_task9_action_scoring/scale500_summary.json")
     if ts is None:
         return ""
     by_step = {int(r["step"]): r for r in ts["val_rows"]}
@@ -44,6 +45,35 @@ def build_v33_results_card():
         f"<td>{_f(r['corr_l1'])}</td><td>{_f(r['random_k1'])}</td><td>{_f(r['random_k2'])}</td></tr>"
         for label, st, r in show
     )
+    score500_html = ""
+    if s500:
+        m = s500["models"]
+        order = [("v33_best", "v3.3 best (23k)"), ("c2_raw", "C2 raw direct"),
+                 ("v32_scratch", "v3.2 raw-scratch"), ("v33_last", "v3.3 last (30k)")]
+        rows500 = []
+        for key, label in order:
+            r = m[key]
+            rows500.append(
+                f"<tr><td>{label}</td><td><strong>{r['top1_n']} ({100*r['top1']:.1f}%)</strong></td>"
+                f"<td>{r['pairwise_n']} ({100*r['pairwise']:.1f}%)</td><td>{_f(r['spearman_delta'],3)}</td>"
+                f"<td>{r['select_correct_n']} ({100*r['select_correct']:.1f}%)</td></tr>"
+            )
+        rows500.append(
+            f"<tr><td>永远选 correct</td><td><strong>{s500['true_best_counts']['correct']}/500 ({100*s500['always_correct_top1']:.1f}%)</strong></td>"
+            "<td>—</td><td>—</td><td>500/500</td></tr>"
+        )
+        ci = s500["cluster_ci"]; sub = s500["subsets"]; mc = s500["mcNemar_top1_vs_c2"]
+        old3 = sub["old3_rollouts"]; rest = sub["other21_rollouts"]
+        score500_html = f'''
+      <h3>G0.5 500 点扩展验证（主结果；24 条 rollout）</h3>
+      <p class="note" style="background:#fff7ed;border-left:4px solid #f59e0b;padding:10px 14px">
+        <strong>以 500 点为准：</strong>v3.3 best @ 23k 的 Top-1 为 <strong>67.4%</strong>，低于 always-correct 的 <strong>73.4%</strong>；Pairwise 77.3%、Spearman 0.355。8 点 pilot 的 7/8 明显偏乐观；旧 10 点可精确复现，下降不是实现问题。详见 <a href="reports/Task9_G05_动作打分_500点扩展验证.md">500 点报告</a>。
+      </p>
+      <div class="table-wrap"><table><thead><tr><th>模型 / 规则</th><th>Top-1 true-best</th><th>Pairwise</th><th>Spearman Δp</th><th>选中 correct</th></tr></thead><tbody>
+      {''.join(rows500)}</tbody></table></div>
+      <p class="note">500 点聚类 bootstrap 95% CI：Top-1 {100*ci['top1_ci'][0]:.1f}–{100*ci['top1_ci'][1]:.1f}%；Pairwise {100*ci['pairwise_ci'][0]:.1f}–{100*ci['pairwise_ci'][1]:.1f}%；Spearman {ci['spearman_ci'][0]:.3f}–{ci['spearman_ci'][1]:.3f}。相对 C2 raw：Top-1 高 13.2 点（McNemar p={mc['p_value']:.1e}），但 Spearman 未超过 C2 raw（0.355 vs 0.384）。旧 3 条 rollout 的 128 点为 {100*old3['top1']:.1f}%，其余 21 条的 372 点为 {100*rest['top1']:.1f}%。</p>
+      <img class="figimg" src="assets/figs/fig_task9_g05_500_summary.png" alt="G0.5 500 point ranking"><div class="figure-cap">500 点扩展：Top-1/Pairwise、成对类型、Top-1 混淆</div>
+'''
     score_html = ""
     if g05:
         by = g05.get("by_step", {})
@@ -83,7 +113,7 @@ def build_v33_results_card():
             rb = detail.get("true_best_counts", {}).get("random", 0)
             rb_hit = detail.get("best_selected", {}).get("random", 0)
             detail_html = f'''
-      <h3 style="margin-top:16px">best.pt 的打分准确率拆解（8 informative 点）</h3>
+      <h3 style="margin-top:16px">8 点 pilot：best.pt 的打分准确率拆解</h3>
       <div class="table-wrap"><table><thead><tr><th>口径</th><th>结果</th><th>含义</th></tr></thead><tbody>
       <tr><td>Top-1 true-best</td><td><strong>{detail['top1_n']}/{detail['n_informative']}（{100*detail['top1']:.1f}%）</strong></td><td>选出 qpos 真实最高动作</td></tr>
       <tr><td>选中 G0.5 correct</td><td>{detail['select_correct_n']}/{detail['n_informative']}（{100*detail['select_correct']:.1f}%）</td><td>只选 G0.5 原动作，不一定最优</td></tr>
@@ -91,10 +121,10 @@ def build_v33_results_card():
       <tr><td>Pairwise 分类型</td><td>correct vs opposite {pt.get('correct_vs_opposite', {}).get('ok', '—')}/{pt.get('correct_vs_opposite', {}).get('n', '—')}；correct vs random {pt.get('correct_vs_random', {}).get('ok', '—')}/{pt.get('correct_vs_random', {}).get('n', '—')}；opposite vs random {pt.get('opposite_vs_random', {}).get('ok', '—')}/{pt.get('opposite_vs_random', {}).get('n', '—')}</td><td>错误集中在少数分支点</td></tr>
       <tr><td>绝对校准</td><td>p 均值 {_f(detail['p1_mean'],3)} vs qpos {_f(detail['q1_mean'],3)}；MAE {_f(detail['p1_q1_mae'],3)}</td><td>只能排序，不能把 p 当真实进度</td></tr>
       </tbody></table></div>
-      <p class="note">真实最优为 <code>correct</code> 的 {cb} 个点中选中 {cb_hit} 个；真实最优为 <code>random</code> 的 {rb} 个点中选中 {rb_hit} 个——说明不是简单偏爱 correct。Top-1 与 Pairwise 均高于旧 raw-scratch（5/8、19/23），并追平 C2 oracle state-delta（7/8、21/23）；但只有 8 个独立点，不能声称已解决多个 G0.5 候选间的排序。</p>
+      <p class="note">8 点 pilot 中真实最优为 <code>correct</code> 的 {cb} 个点选中 {cb_hit} 个，真实最优为 <code>random</code> 的 {rb} 个点选中 {rb_hit} 个；但 500 点扩展显示模型存在明显 correct 偏置，Top-1 低于 always-correct 6 个点。本节不能作为主结论。</p>
 '''
         score_html = f'''
-      <h3>G0.5 离线动作排序（8 个 informative 点 / 23 对）</h3>
+      <h3>G0.5 离线动作排序（8 点 pilot，仅作对照）</h3>
       <div class="table-wrap"><table><thead><tr><th>checkpoint</th><th>Top-1</th><th>Pairwise</th><th>Spearman Δp</th></tr></thead><tbody>
       {''.join(score_rows)}{base_rows}</tbody></table></div>
       <p class="note">最佳为 step 23k 的 <code>best.pt</code>：Top-1 7/8、Pairwise 21/23、Spearman 0.650；step 25k 后回落。样本很小（8 点），不能当强统计结论。</p>
@@ -134,6 +164,7 @@ def build_v33_results_card():
       <h3>验证指标（同口径）</h3>
       <div class="table-wrap"><table><thead><tr><th>checkpoint</th><th>step</th><th>mean_core</th><th>mean_total</th><th>branch full</th><th>branch dev</th><th>corr_l1</th><th>random K1</th><th>random K2</th></tr></thead><tbody>
       {rows}</tbody></table></div>
+      {score500_html}
       {score_html}
       {mpc_html}
       <div class="grid2" style="margin-top:14px">
@@ -142,7 +173,7 @@ def build_v33_results_card():
         <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_g05_ranking.png" alt="v33 G0.5 ranking"><div class="figure-cap">G0.5 离线排序随训练步数；best_core 23k 最优</div></div>
         <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_mpc.png" alt="v33 MPC"><div class="figure-cap">task9 闭环 MPC：炉灶 qpos 与平均控制步</div></div>
       </div>
-      <p class="note"><strong>结论：</strong>G0.5 离线打分（8 个 informative 点）以 step 23k 最好：<strong>Top-1 7/8（87.5%）、Pairwise 21/23（91.3%）、Spearman 0.650</strong>；选中 G0.5 correct 为 5/8，因为另外 2 个点真实最优是 random。绝对 p 值未校准（均值 0.653 vs qpos 0.217）。这支持世界模型做候选动作重排，但尚未验证多个 G0.5 采样候选间的排序。MPC 仅作参考。详见 <a href="reports/Task9_VJEPA_AR_Value_v33_scale实验报告.md">完整实验报告</a> 与 <a href="reports/task9_v33_8gpu_training_2026-12-26.md">性能报告</a>。</p>
+      <p class="note"><strong>结论（以 500 点为准）：</strong>v3.3 best @ 23k 的 <strong>Top-1 67.4%（337/500）、Pairwise 77.3%、Spearman 0.355</strong>；Top-1 比 always-correct 73.4% 低 6.0 个百分点，Spearman 未超过 C2 raw。8 点 7/8 只是 pilot，不能当 RL/部署正证据；当前 world model 只有粗排序信号，还不能可靠地选出优于 G0.5 原动作的动作。MPC 仅作参考。详见 <a href="reports/Task9_G05_动作打分_500点扩展验证.md">500 点扩展报告</a>、<a href="reports/Task9_VJEPA_AR_Value_v33_scale实验报告.md">v3.3 实验报告</a> 与 <a href="reports/task9_v33_8gpu_training_2026-12-26.md">性能报告</a>。</p>
     </div>
 '''
 

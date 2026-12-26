@@ -1,6 +1,6 @@
 <div class="card">
       <h2>规模化配置与执行状态</h2>
-      <p class="card-sub">目标：在 task 9 成功数据 + 反事实分支 + 随机轨迹上扩大数据、加大 batch、延长训练，观察完全收敛；所有过程分统一用 Yuheng 4B 生成。截至 2026-12-26 10:24：82,454 帧数据已生成，过程分：Yuheng 完成，训练：已完成 · step 30,000；最近验证 step 30000: mean_core 0.3496，branch match_full 0.9566。训练平台：阿里云 PAI-DLC 单节点 8×L20X（DDP）。</p>
+      <p class="card-sub">目标：在 task 9 成功数据 + 反事实分支 + 随机轨迹上扩大数据、加大 batch、延长训练，观察完全收敛；所有过程分统一用 Yuheng 4B 生成。截至 2026-12-26 14:04：82,454 帧数据已生成，过程分：Yuheng 完成，训练：已完成 · step 30,000；最近验证 step 30000: mean_core 0.3496，branch match_full 0.9566。训练平台：阿里云 PAI-DLC 单节点 8×L20X（DDP）。</p>
       <div class="kpi">
         <div class="item"><span class="label">总帧数</span><span class="value">82,454</span><span class="hint">新采集 78,000 + demo 4,454</span></div>
         <div class="item"><span class="label">反事实分支</span><span class="value">70,000</span><span class="hint">1,000 点 × 3 类 × 23 个 L</span></div>
@@ -26,12 +26,12 @@
         <tr><td><strong>合计</strong></td><td><strong>15,454 帧</strong></td><td><strong>82,454 帧</strong></td><td>约 5.3 倍；有效分支 triplet 22,987</td></tr>
       </tbody></table></div>
       <p class="note">分支 train / val 按 episode 切分：900 / 100 个分支点，对应 20,687 / 2,300 个有效 triplet（共 22,987，13 个点因轨迹末尾不足 L 无效）。分支点覆盖整条轨迹，不再只取 20%–60% 段。</p>
-      <p class="note"><strong>实际构建：</strong>输出目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac/task9_v33_scale</code>；新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB），demo 4,454 帧复用 task9_20hz。当前 <code>jepa_ac</code> 共 86.3 GB，<code>/mnt/data</code> 剩余约 1756 GB。Yuheng 状态：Yuheng 完成；训练：已完成 · step 30,000。</p>
+      <p class="note"><strong>实际构建：</strong>输出目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac/task9_v33_scale</code>；新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB），demo 4,454 帧复用 task9_20hz。当前 <code>jepa_ac</code> 共 86.3 GB，<code>/mnt/data</code> 剩余约 1550 GB。Yuheng 状态：Yuheng 完成；训练：已完成 · step 30,000。</p>
     </div>
 
     <div class="card section-gap">
       <h2>2. 构建前存储基线：feature 缓存是大头</h2>
-      <p class="card-sub">以下为 82,454 帧新数据构建前的快照（不含 task9_v33_scale）：目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac</code> 约 <strong>14.8 GB</strong>。构建后含新数据共 86.3 GB，<code>/mnt/data</code> 剩余约 1756 GB。</p>
+      <p class="card-sub">以下为 82,454 帧新数据构建前的快照（不含 task9_v33_scale）：目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac</code> 约 <strong>14.8 GB</strong>。构建后含新数据共 86.3 GB，<code>/mnt/data</code> 剩余约 1550 GB。</p>
       <div class="kpi">
         <div class="item"><span class="label">总占用</span><span class="value">14.8 GB</span><span class="hint">约 13.7 GiB</span></div>
         <div class="item"><span class="label">feature 缓存</span><span class="value" style="color:#dc2626">11.6 GB</span><span class="hint">78.6% · 大头</span></div>
@@ -111,7 +111,7 @@
         <tr><td>耗时</td><td>36.7 min</td><td>约 16–18 h（4090）</td><td>预计约 9–11 h（含评测；待首个 1k 评测确认）</td></tr>
         <tr><td>显存</td><td>—</td><td>B16 峰值 32.7 GB（4090 46 GB）</td><td>B48 demo K=6 约 <strong>105 GB</strong> / 143.8 GB（L20X）；branch12 约 18 GB</td></tr>
       </tbody></table></div>
-      <p class="note">实际新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB）；当前 <code>/mnt/data</code> 剩余约 1756 GB。DLC 作业使用 CPFS 代码快照、StarVLA 预建 venv 与容器路径 <code>/mnt/data/users/alex/...</code>；详见 <code>docs/guides/dlc-training/SKILL.md</code> 与 <code>docs/perf/task9_v33_8gpu_training_2026-12-26.md</code>。</p>
+      <p class="note">实际新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB）；当前 <code>/mnt/data</code> 剩余约 1550 GB。DLC 作业使用 CPFS 代码快照、StarVLA 预建 venv 与容器路径 <code>/mnt/data/users/alex/...</code>；详见 <code>docs/guides/dlc-training/SKILL.md</code> 与 <code>docs/perf/task9_v33_8gpu_training_2026-12-26.md</code>。</p>
     </div>
 
     <div class="card section-gap">
@@ -172,12 +172,22 @@
       <div class="table-wrap"><table><thead><tr><th>checkpoint</th><th>step</th><th>mean_core</th><th>mean_total</th><th>branch full</th><th>branch dev</th><th>corr_l1</th><th>random K1</th><th>random K2</th></tr></thead><tbody>
       <tr><td>step 0（v3.2 best）</td><td>0</td><td><strong>0.6794</strong></td><td>0.7625</td><td>0.6896</td><td>0.3336</td><td>0.1525</td><td>0.1806</td><td>0.1766</td></tr><tr><td>best_core</td><td>23,000</td><td><strong>0.3221</strong></td><td>0.3438</td><td>0.9511</td><td>0.3333</td><td>0.0294</td><td>0.0230</td><td>0.0228</td></tr><tr><td>best_branch</td><td>26,000</td><td><strong>0.3440</strong></td><td>0.3647</td><td>0.9569</td><td>0.3336</td><td>0.0285</td><td>0.0219</td><td>0.0215</td></tr><tr><td>last</td><td>30,000</td><td><strong>0.3496</strong></td><td>0.3709</td><td>0.9566</td><td>0.3335</td><td>0.0280</td><td>0.0219</td><td>0.0212</td></tr></tbody></table></div>
       
-      <h3>G0.5 离线动作排序（8 个 informative 点 / 23 对）</h3>
+      <h3>G0.5 500 点扩展验证（主结果；24 条 rollout）</h3>
+      <p class="note" style="background:#fff7ed;border-left:4px solid #f59e0b;padding:10px 14px">
+        <strong>以 500 点为准：</strong>v3.3 best @ 23k 的 Top-1 为 <strong>67.4%</strong>，低于 always-correct 的 <strong>73.4%</strong>；Pairwise 77.3%、Spearman 0.355。8 点 pilot 的 7/8 明显偏乐观；旧 10 点可精确复现，下降不是实现问题。详见 <a href="reports/Task9_G05_动作打分_500点扩展验证.md">500 点报告</a>。
+      </p>
+      <div class="table-wrap"><table><thead><tr><th>模型 / 规则</th><th>Top-1 true-best</th><th>Pairwise</th><th>Spearman Δp</th><th>选中 correct</th></tr></thead><tbody>
+      <tr><td>v3.3 best (23k)</td><td><strong>337/500 (67.4%)</strong></td><td>1154/1492 (77.3%)</td><td>0.355</td><td>381/500 (76.2%)</td></tr><tr><td>C2 raw direct</td><td><strong>270/500 (54.0%)</strong></td><td>1109/1492 (74.3%)</td><td>0.384</td><td>249/500 (49.8%)</td></tr><tr><td>v3.2 raw-scratch</td><td><strong>253/500 (50.6%)</strong></td><td>1083/1492 (72.6%)</td><td>0.314</td><td>201/500 (40.2%)</td></tr><tr><td>v3.3 last (30k)</td><td><strong>324/500 (64.8%)</strong></td><td>1139/1492 (76.3%)</td><td>0.339</td><td>372/500 (74.4%)</td></tr><tr><td>永远选 correct</td><td><strong>367/500 (73.4%)</strong></td><td>—</td><td>—</td><td>500/500</td></tr></tbody></table></div>
+      <p class="note">500 点聚类 bootstrap 95% CI：Top-1 59.8–73.7%；Pairwise 72.7–81.4%；Spearman 0.301–0.431。相对 C2 raw：Top-1 高 13.2 点（McNemar p=9.4e-07），但 Spearman 未超过 C2 raw（0.355 vs 0.384）。旧 3 条 rollout 的 128 点为 82.0%，其余 21 条的 372 点为 62.4%。</p>
+      <img class="figimg" src="assets/figs/fig_task9_g05_500_summary.png" alt="G0.5 500 point ranking"><div class="figure-cap">500 点扩展：Top-1/Pairwise、成对类型、Top-1 混淆</div>
+
+      
+      <h3>G0.5 离线动作排序（8 点 pilot，仅作对照）</h3>
       <div class="table-wrap"><table><thead><tr><th>checkpoint</th><th>Top-1</th><th>Pairwise</th><th>Spearman Δp</th></tr></thead><tbody>
       <tr><td>2,500 / step 2.5k</td><td>5/8</td><td>19/23</td><td>0.394</td></tr><tr><td>5,000 / step 5k</td><td>7/8</td><td>21/23</td><td>0.605</td></tr><tr><td>10,000 / step 10k</td><td>7/8</td><td>20/23</td><td>0.595</td></tr><tr><td>15,000 / step 15k</td><td>7/8</td><td>20/23</td><td>0.396</td></tr><tr><td>20,000 / step 20k</td><td>6/8</td><td>19/23</td><td>0.576</td></tr><tr><td>22,500 / step 22.5k</td><td>7/8</td><td>20/23</td><td>0.633</td></tr><tr><td>30,000 / step 30k</td><td>5/8</td><td>18/23</td><td>0.410</td></tr><tr><td>23,000 / best_core</td><td>7/8</td><td>21/23</td><td>0.650</td></tr><tr><td>26,000 / best_branch</td><td>5/8</td><td>18/23</td><td>0.482</td></tr><tr><td>C2 raw direct（state-δ ckpt）</td><td>5/8</td><td>19/23</td><td>0.646</td></tr><tr><td>v3.2 raw-scratch best_core</td><td>5/8</td><td>19/23</td><td>0.541</td></tr></tbody></table></div>
       <p class="note">最佳为 step 23k 的 <code>best.pt</code>：Top-1 7/8、Pairwise 21/23、Spearman 0.650；step 25k 后回落。样本很小（8 点），不能当强统计结论。</p>
       
-      <h3 style="margin-top:16px">best.pt 的打分准确率拆解（8 informative 点）</h3>
+      <h3 style="margin-top:16px">8 点 pilot：best.pt 的打分准确率拆解</h3>
       <div class="table-wrap"><table><thead><tr><th>口径</th><th>结果</th><th>含义</th></tr></thead><tbody>
       <tr><td>Top-1 true-best</td><td><strong>7/8（87.5%）</strong></td><td>选出 qpos 真实最高动作</td></tr>
       <tr><td>选中 G0.5 correct</td><td>5/8（62.5%）</td><td>只选 G0.5 原动作，不一定最优</td></tr>
@@ -185,7 +195,7 @@
       <tr><td>Pairwise 分类型</td><td>correct vs opposite 8/8；correct vs random 7/8；opposite vs random 6/7</td><td>错误集中在少数分支点</td></tr>
       <tr><td>绝对校准</td><td>p 均值 0.653 vs qpos 0.217；MAE 0.437</td><td>只能排序，不能把 p 当真实进度</td></tr>
       </tbody></table></div>
-      <p class="note">真实最优为 <code>correct</code> 的 6 个点中选中 5 个；真实最优为 <code>random</code> 的 2 个点中选中 2 个——说明不是简单偏爱 correct。Top-1 与 Pairwise 均高于旧 raw-scratch（5/8、19/23），并追平 C2 oracle state-delta（7/8、21/23）；但只有 8 个独立点，不能声称已解决多个 G0.5 候选间的排序。</p>
+      <p class="note">8 点 pilot 中真实最优为 <code>correct</code> 的 6 个点选中 5 个，真实最优为 <code>random</code> 的 2 个点选中 2 个；但 500 点扩展显示模型存在明显 correct 偏置，Top-1 低于 always-correct 6 个点。本节不能作为主结论。</p>
 
 
       
@@ -200,7 +210,7 @@
         <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_g05_ranking.png" alt="v33 G0.5 ranking"><div class="figure-cap">G0.5 离线排序随训练步数；best_core 23k 最优</div></div>
         <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_mpc.png" alt="v33 MPC"><div class="figure-cap">task9 闭环 MPC：炉灶 qpos 与平均控制步</div></div>
       </div>
-      <p class="note"><strong>结论：</strong>G0.5 离线打分（8 个 informative 点）以 step 23k 最好：<strong>Top-1 7/8（87.5%）、Pairwise 21/23（91.3%）、Spearman 0.650</strong>；选中 G0.5 correct 为 5/8，因为另外 2 个点真实最优是 random。绝对 p 值未校准（均值 0.653 vs qpos 0.217）。这支持世界模型做候选动作重排，但尚未验证多个 G0.5 采样候选间的排序。MPC 仅作参考。详见 <a href="reports/Task9_VJEPA_AR_Value_v33_scale实验报告.md">完整实验报告</a> 与 <a href="reports/task9_v33_8gpu_training_2026-12-26.md">性能报告</a>。</p>
+      <p class="note"><strong>结论（以 500 点为准）：</strong>v3.3 best @ 23k 的 <strong>Top-1 67.4%（337/500）、Pairwise 77.3%、Spearman 0.355</strong>；Top-1 比 always-correct 73.4% 低 6.0 个百分点，Spearman 未超过 C2 raw。8 点 7/8 只是 pilot，不能当 RL/部署正证据；当前 world model 只有粗排序信号，还不能可靠地选出优于 G0.5 原动作的动作。MPC 仅作参考。详见 <a href="reports/Task9_G05_动作打分_500点扩展验证.md">500 点扩展报告</a>、<a href="reports/Task9_VJEPA_AR_Value_v33_scale实验报告.md">v3.3 实验报告</a> 与 <a href="reports/task9_v33_8gpu_training_2026-12-26.md">性能报告</a>。</p>
     </div>
 
     
