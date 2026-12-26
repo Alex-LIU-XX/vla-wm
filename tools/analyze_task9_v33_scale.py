@@ -76,6 +76,54 @@ def training_summary():
     return summary
 
 
+def score_detail(v):
+    """Break down G0.5 ranking accuracy for one checkpoint's scoring JSON."""
+    names = ["correct", "opposite", "random"]
+    p1 = np.asarray(v["p1"], dtype=np.float64)
+    q1 = np.asarray(v["q1"], dtype=np.float64)
+    keep = (q1.max(1) - q1.min(1)) > 0.05
+    top1 = select_correct = 0
+    pair_ok = 0
+    pair_n = 0
+    pair_types = {}
+    true_best_counts = {n: 0 for n in names}
+    best_selected = {n: 0 for n in names}
+    for i in range(len(q1)):
+        if not keep[i]:
+            continue
+        tb = int(np.argmax(q1[i]))
+        pb = int(np.argmax(p1[i]))
+        top1 += int(tb == pb)
+        select_correct += int(pb == 0)
+        true_best_counts[names[tb]] += 1
+        best_selected[names[tb]] += int(tb == pb)
+        for a in range(3):
+            for b in range(a + 1, 3):
+                if abs(q1[i, a] - q1[i, b]) < 1e-4:
+                    continue
+                ok = (q1[i, a] > q1[i, b]) == (p1[i, a] > p1[i, b])
+                pair_n += 1
+                pair_ok += int(ok)
+                key = f"{names[a]}_vs_{names[b]}"
+                rec = pair_types.setdefault(key, {"ok": 0, "n": 0})
+                rec["ok"] += int(ok)
+                rec["n"] += 1
+    n = int(keep.sum())
+    return {
+        "n_points": int(len(q1)), "n_informative": n,
+        "top1_n": top1, "top1": top1 / n,
+        "select_correct_n": select_correct, "select_correct": select_correct / n,
+        "pairwise_n": pair_ok, "pairwise": pair_ok / pair_n, "pairwise_total": pair_n,
+        "pairwise_by_type": pair_types,
+        "true_best_counts": true_best_counts,
+        "best_selected": best_selected,
+        "p1_mean": float(p1[keep].mean()), "q1_mean": float(q1[keep].mean()),
+        "p1_q1_mae": float(np.abs(p1[keep] - q1[keep]).mean()),
+        "p1_min": float(p1[keep].min()), "p1_max": float(p1[keep].max()),
+        "q1_min": float(q1[keep].min()), "q1_max": float(q1[keep].max()),
+    }
+
+
 def score_summary():
     steps = {}
     for f in sorted(SCORE.glob("scale_step*_scoring.json")):
@@ -89,6 +137,7 @@ def score_summary():
             "pairwise_n": v["pairwise_n"], "spearman_delta": v["spearman_delta"],
         }
     bests = {}
+    best_detail = {}
     p = SCORE / "scale_best_scoring.json"
     if p.exists():
         for name, v in json.loads(p.read_text()).items():
@@ -96,6 +145,7 @@ def score_summary():
                 "top1": v["top1"], "top1_n": v["top1_n"], "pairwise": v["pairwise"],
                 "pairwise_n": v["pairwise_n"], "spearman_delta": v["spearman_delta"],
             }
+            best_detail[name] = score_detail(v)
     baselines = {}
     for fn, name in [("raw_action_v32_scoring.json", "v32_C2"), ("raw_action_v32_scratch_scoring.json", "v32_scratch")]:
         fp = SCORE / fn
@@ -105,7 +155,7 @@ def score_summary():
                 k: {kk: vv[kk] for kk in ("top1", "top1_n", "pairwise", "pairwise_n", "spearman_delta")}
                 for k, vv in d.items()
             }
-    out = {"by_step": steps, "best": bests, "baselines": baselines}
+    out = {"by_step": steps, "best": bests, "best_detail": best_detail, "baselines": baselines}
     (SCORE / "v33_scale_scoring_summary.json").write_text(json.dumps(out, indent=2))
     return out
 

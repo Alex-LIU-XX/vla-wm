@@ -13,8 +13,8 @@
    - random held-out K=1/2 latent L1 0.1806/0.1766 → **0.0219/0.0212**，明显低于 persistence 0.096/0.106。
 3. **收敛判断**：branch `match_full` 与 random 已进入平台（最后 5 次 branch full 极差 0.0007）；val `mean_core` 在 23k 后围绕 0.34–0.35 波动（最后 5 次极差 2.46%），train total 最后 1k 仍约 0.205（继续缓降）。按“val mean_core 连续 4 次 <1%”尚未严格通过，但验证已无明确下降趋势。**不建议默认继续到 50k**；优先用验证选出的 best checkpoint，若要验证更长训练可另开 50k 对照。
 4. **关键负结果：token-deviation 仍没有被学出来**。branch `match_dev` 从 step 0 的 0.3336 到 30k 的 0.3335，始终是 1/3 chance；branch full 的提升体现在 mean/global latent 与 ranking，而不是逐 token 动作差异。corr_dev 虽从 0.0382 降到 0.0047，但三种分支之间的 dev 差异不足以支持匹配。这一点与 v3.1 的 token-deviation 诊断一致，规模数据没有自动解决它。
-5. **G0.5 离线排序**：`scale_best_core`（step 23k）Top-1 7/8、Pairwise 21/23、Spearman Δp 0.650，优于 v3.2 raw-scratch best（5/8、19/23、0.541）并追平/超过 C2（5/8、19/23、0.646）；但排序在训练后期回落（step 25k–30k 为 6/8→5/8，step 30k 5/8、18/23、0.410），best_branch（26k）也只有 5/8、18/23、0.482。**G0.5 排序与 val mean_core 的最佳点一致（23k），但与 branch full 最佳点（26k）不一致**。
-6. **闭环 MPC**（G0.5 AR 20k policy + task9 初始状态 45/46/47，3 个）：v3.3 `best.pt`（23k）平均 **113.0 步**（113/126/100），全部 3/3 成功；优于 G0.5 baseline 122.0 步，与 C2 state-δ 113.3 步相当，但慢于旧 raw fine-tune 108.7 与 raw from-scratch 109.7 步。补测 step5k / best_branch / 30k 分别为 113.7/113.7/112.7 步，均未超过旧 raw-scratch；**离线 val/G0.5 排序的提升没有转化为闭环控制步数提升**。
+5. **G0.5 离线排序是正结果**：`scale_best_core`（step 23k）Top-1 7/8 = 87.5%、Pairwise 21/23 = 91.3%、Spearman Δp 0.650；优于 v3.2 raw-scratch best（5/8、19/23、0.541）和 C2 raw direct（5/8、19/23、0.646），并追平 C2 oracle state-delta（7/8、21/23、0.640，Spearman 0.650 vs 0.640）。选中 G0.5 原始 correct 为 5/8，因为另外 2 个点真实最优是 random；模型在这 2 点都正确选中 random。排序在训练后期回落（step 30k 5/8、18/23、0.410），best_branch（26k）也只有 5/8、18/23、0.482。**G0.5 排序与 val mean_core 的最佳点一致（23k），但与 branch full 最佳点（26k）不一致**。
+6. **闭环 MPC（仅作下游参考）**（G0.5 AR 20k policy + task9 初始状态 45/46/47，3 个）：v3.3 `best.pt`（23k）平均 **113.0 步**（113/126/100），全部 3/3 成功；与 C2 state-δ 113.3 步相当，慢于旧 raw fine-tune 108.7 与 raw from-scratch 109.7 步。MPC 不作为打分准确率的判据；离线排序的正结果本身仍成立。
 
 ![loss](fig_task9_v33_scale_loss_total.png)
 
@@ -132,20 +132,40 @@
 | 27,500 | 5/8 | 18/23 | 0.386 |
 | 30,000 / last | 5/8 | 18/23 | 0.410 |
 
-旧基线（同一 G0.5 分支集，8 个 informative 点）：v3.2 raw-scratch best_core 5/8、19/23、0.541；v3.2 raw-scratch best_branch 5/8、19/23、0.598；C2 state-δ 5/8、19/23、0.646。
+旧基线（同一 G0.5 分支集，8 个 informative 点）：v3.2 raw-scratch best_core 5/8、19/23、0.541；v3.2 raw-scratch best_branch 5/8、19/23、0.598；C2 raw direct（state-delta checkpoint 用 raw 动作）5/8、19/23、0.646；C2 oracle state-delta 7/8、21/23、0.640。
+
+### 6.2 打分准确率
+
+| 口径 | 结果 | 说明 |
+| --- | ---: | --- |
+| Top-1 true-best | **7/8（87.5%）** | 选出真实 qpos 最高的动作 |
+| Pairwise | **21/23（91.3%）** | 同一状态内两两排序 |
+| 选中 G0.5 correct | 5/8（62.5%） | 只选 G0.5 原动作，不一定最优 |
+| correct vs opposite | 8/8 | 三动作两两比较 |
+| correct vs random | 7/8 | 三动作两两比较 |
+| opposite vs random | 6/7 | 三动作两两比较 |
+| Spearman Δp | **0.650** | 预测增量与真实 qpos 增量的秩相关 |
+
+- 8 个 informative 点中，真实最优为 `correct` 的有 6 个，模型选中 5 个；真实最优为 `random` 的有 2 个，模型 2/2 选中。**模型不是简单偏爱 correct**：在 577:70、577:80 两个点，真实 qpos 是 random 更高，模型都正确把 random 排第一。
+- 错误集中在两个点：578:80 真实 correct 0.383 > opposite 0.247 > random 0.209，模型预测 correct 0.699 > random 0.672 > opposite 0.535（opposite/random 顺序反）；580:90 真实 correct 0.322 > random 0.139 > opposite 0.054，模型预测 random 0.832 > correct 0.691 > opposite 0.457（Top-1 错）。
+- **绝对分数没有校准**：p 均值 0.653 vs 真实 qpos 均值 0.217，平均绝对误差 0.437；p 范围 0.457–0.992，qpos 范围 −0.005–0.525。模型学到的是同一状态内候选动作的相对排序尺度，不能把 p 直接当真实进度或 reward 数值。
+- 另外，按所有 10 点计算为 Top-1 9/10、Pairwise 25/28；其中包含 2 个真实 qpos 极差 <0.05 的无信息点，主口径仍采用 8 个 informative 点。
+- 当前每个状态只有 1 条 G0.5 动作，另外 2 条是构造的 opposite/random；**尚未验证“同一状态下多个 G0.5 采样候选”之间的排序**。这里的高 Top-1 也不能推广到候选更接近、更难区分的情形。
 
 ![G0.5 ranking](fig_task9_v33_scale_g05_ranking.png)
 
-### 6.2 解读
+### 6.3 解读
 
-- **G0.5 排序在训练中期达到最好，后期回落**：step 5k–22.5k 大多数为 7/8、20/23–21/23；step 23k `best_core` 达到 7/8、21/23、0.650，追平 C2 的 Spearman，Top-1/Pairwise 好于旧 raw-scratch 与 C2；step 25k 后跌至 5/8、18/23。
+- **G0.5 排序在训练中期达到最好，后期回落**：step 5k–22.5k 大多数为 7/8、20/23–21/23；step 23k `best_core` 达到 7/8、21/23、0.650，优于 v3.2 raw-scratch 与 C2 raw direct，并追平 C2 oracle state-delta 的 Top-1/Pairwise；step 25k 后跌至 5/8、18/23。
 - **排序最佳点与 val mean_core 最佳点一致（23k），但与 branch full 最佳点（26k）不一致**：`best_branch` 的 0.9569 没有转化成 G0.5 排序（5/8、18/23、0.482）。这说明“未来 latent 拟合更好”不等于“动作排序更好”；下游选择应看动作比较，而不是只看 branch full。
-- **样本很小**：只有 10 个 G0.5 点/8 个 informative、23 个有效 pair；从 5/8 到 7/8 只是 2 个任务，不能作为强统计结论。step 23k 的 0.650 与 C2 的 0.646 在数值上并列，不能声称超过 C2。
-- 由于排序在 late training 变差，如果用于 G0.5 排序，推荐 **23k 的 `best.pt`**；不要用最后 30k checkpoint。
+- **样本很小**：只有 10 个 G0.5 点/8 个 informative、23 个有效 pair；从 5/8 到 7/8 只是 2 个分支点，不能作为强统计结论。step 23k 的 0.650 与 C2 oracle 的 0.640、C2 raw direct 的 0.646 数值接近，不能声称显著超过 C2。
+- 由于排序在训练后期变差，如果用于 G0.5 排序，推荐 **23k 的 `best.pt`**；不要用最后 30k checkpoint。
 
 
 
-## 7. task9 闭环 MPC
+## 7. task9 闭环 MPC（参考）
+
+> MPC 仅作下游参考，不用来判断打分准确率；离线打分准确率与排序拆解见 §6.2。
 
 ### 7.1 方法
 
@@ -181,15 +201,15 @@
 ### 支持什么
 
 - 82,454 帧（含 70k Yuheng branch progress）与 8×L20X DDP 30k 训练是稳定有效的：val mean_core 0.6794→0.3496（best 0.3221@23k），branch full 0.6896→0.9566（best 0.9569@26k），random K=1/2 L1 降到约 0.021。
-- 训练后期在 val 上已基本进入平台；`best.pt`（23k）同时是最好的离线 G0.5 排序点（Top-1 7/8、Pairwise 21/23、Spearman 0.650），比 v3.2 raw-scratch（5/8、19/23、0.541）好，与 C2 的粗排序/相关性相当。
+- 训练后期在 val 上已基本进入平台；`best.pt`（23k）同时是最好的离线 G0.5 排序点（Top-1 7/8、Pairwise 21/23、Spearman 0.650），优于 v3.2 raw-scratch（5/8、19/23、0.541）和 C2 raw direct（5/8、19/23、0.646），Top-1/Pairwise 追平 C2 oracle state-delta。
 - 以下游 G0.5 排序为目标，建议使用 step 23k 的 `best.pt`；若更看重 branch full 可用 26k 的 best_branch，但它没有带来 G0.5 收益。
 
 ### 还需要注意
 
 1. **token-deviation 仍是核心未解问题**：branch match_dev 始终 0.333（chance），K 越大 rank_dev 越接近 0；v3.3 的规模训练没有解决 v3.1 的 token-level 动作区分问题。
-2. **闭环没有提升**：MPC 平均 113.0 步（best）没有超过旧 raw-scratch 109.7 / raw fine-tune 108.7；3 个初始状态的差异有限，且当前候选动作/控制策略相同。不能把离线 val/G0.5 排序的提升等同于控制收益。
+2. **闭环参考没有提升**：MPC 平均 113.0 步（best）没有超过旧 raw-scratch 109.7 / raw fine-tune 108.7；3 个初始状态的差异有限，且当前候选动作/控制策略相同。这不能用来否定离线排序，但说明离线排序提升也不会自动转化为控制收益。
 3. **验证噪声与 best 选择**：val mean_core 在 23k 后波动没有继续显著改善；训练 total 仍在缓降，30k 的验证 best 不是 last。下游使用应明确选哪个 checkpoint，不要默认用 last。
-4. **统计规模小**：G0.5 排序只有 8 个 informative 点/23 对；MPC 只有 3 个初始状态、1 个 policy、1 个 seed。Top-1 从 5/8 到 7/8 只是 2 个任务，需要更多任务/seed 验证。
+4. **G0.5 候选协议仍是 pilot**：只有 3 条 rollout、10 个分支点/8 个 informative、23 个有效 pair；每个状态只有 1 条 G0.5 动作，另外 2 条是构造的 opposite/random，尚未验证同一状态下多个 G0.5 采样候选之间的排序。Top-1 从 5/8 到 7/8 只是 2 个任务，需要更多轨迹/点/候选类型验证。
 5. **训练预算很大**：全局 batch 384 × 30k 步约采样 5.75M demo window、1.01M branch group、1.72M random window；这已经是对 20k/70k 数据的多轮覆盖。LR 没有按 global batch 放大，故比较是“规模+步数”的组合效应，不是单独的 batch 效应。
 6. **环境变慢/硬件**：8×L20X 单节点；固定 demo K=6 的 B48 活跃 GPU 利用率约 74%，混合源约 42%；eval rank0-only 255 s/次。性能细节与负结果在 `docs/perf/task9_v33_8gpu_training_2026-12-26.md`。
 
@@ -197,7 +217,7 @@
 
 1. 用 `best.pt`（23k）作为 v3.3 下游默认 checkpoint；保留 `best_branch.pt` 作为 branch-full 对照。
 2. 针对 token-deviation 设计直接目标（dev ranking、qpos/Δqpos head、动作对/三元组），不要只扩大 next-latent 数据。
-3. 在更多 task9 初始状态和至少 2–3 个 seed 上重复 MPC/G0.5 排序；当前 3 状态差异不能作显著结论。
+3. 先扩展 G0.5 离线排序：更多轨迹/分支点，并在同一状态用 G0.5 生成 top-k 候选或对 correct 做小幅扰动，检验模型在更接近候选之间的排序；当前 3 候选构造协议不能代表真实 rerank 难度。
 4. 若继续训练，先做 50k 对照并锁定 eval 选择标准；同时评估更小 global batch / 更高 LR 的独立实验，而非直接续跑当前 run。
 
 

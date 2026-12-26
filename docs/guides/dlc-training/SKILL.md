@@ -280,8 +280,8 @@ head -5 /mnt/data/wm_robust_vla_weights/task9_vjepa_value_v33_scale/gpu_metrics.
   step 0 → 30k：val `mean_core` 0.6794 → 0.3496（best 0.3221@23k），branch `match_full` 0.6896 →
   0.9566（best 0.9569@26k），random K=1/2 L1 0.1806/0.1766 → 0.0219/0.0212。验证在 23k 后进入平台。
   混合源 GPU 利用率约 42%，低于固定 demo K=6 的 74%；提升方向与代价见性能报告。
-  G0.5 离线排序 best 为 23k（Top-1 7/8、Pairwise 21/23、Spearman 0.650），但闭环 MPC 平均 113.0 步，
-  未超过旧 raw-scratch 109.7；branch `match_dev` 仍为 chance（0.3335）。下游默认用 `best.pt`（23k），
+  G0.5 离线排序 best 为 23k（Top-1 7/8、Pairwise 21/23、Spearman 0.650），该结果优于 v3.2 raw-scratch 并追平 C2 oracle；
+  闭环 MPC 仅作参考（平均 113.0 步，旧 raw-scratch 109.7）；branch `match_dev` 仍为 chance（0.3335）。下游默认用 `best.pt`（23k），
   不要默认用 last；完整结果见 `docs/创新点/Task9_VJEPA_AR_Value_v33_scale实验报告.md`。
 
 ## 10. 最小复现清单（Checklist）

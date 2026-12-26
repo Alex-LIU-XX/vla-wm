@@ -60,7 +60,7 @@ def build_v33_results_card():
         c2 = g05.get("baselines", {}).get("v32_C2", {}).get("C2_state_delta_ckpt_zeroshot")
         sc = g05.get("baselines", {}).get("v32_scratch", {}).get("scratch_best_core")
         if c2:
-            base_rows += f"<tr><td>C2 state-δ</td><td>{c2['top1_n']}</td><td>{c2['pairwise_n']}</td><td>{_f(c2['spearman_delta'],3)}</td></tr>"
+            base_rows += f"<tr><td>C2 raw direct（state-δ ckpt）</td><td>{c2['top1_n']}</td><td>{c2['pairwise_n']}</td><td>{_f(c2['spearman_delta'],3)}</td></tr>"
         if sc:
             base_rows += f"<tr><td>v3.2 raw-scratch best_core</td><td>{sc['top1_n']}</td><td>{sc['pairwise_n']}</td><td>{_f(sc['spearman_delta'],3)}</td></tr>"
         score_rows = []
@@ -69,16 +69,36 @@ def build_v33_results_card():
                 st, v, label = item
             else:
                 st, v = item
-                label = {23000: "best_core", 26000: "best_branch"}.get(st, f"step {st//1000}k")
+                label = {23000: "best_core", 26000: "best_branch"}.get(st, f"step {st/1000:g}k")
             score_rows.append(
                 f"<tr><td>{st:,} / {label}</td><td>{v['top1_n']}</td><td>{v['pairwise_n']}</td>"
                 f"<td>{_f(v['spearman_delta'], 3)}</td></tr>"
             )
+        detail = g05.get("best_detail", {}).get("scale_best_core") or {}
+        detail_html = ""
+        if detail:
+            pt = detail.get("pairwise_by_type", {})
+            cb = detail.get("true_best_counts", {}).get("correct", 0)
+            cb_hit = detail.get("best_selected", {}).get("correct", 0)
+            rb = detail.get("true_best_counts", {}).get("random", 0)
+            rb_hit = detail.get("best_selected", {}).get("random", 0)
+            detail_html = f'''
+      <h3 style="margin-top:16px">best.pt 的打分准确率拆解（8 informative 点）</h3>
+      <div class="table-wrap"><table><thead><tr><th>口径</th><th>结果</th><th>含义</th></tr></thead><tbody>
+      <tr><td>Top-1 true-best</td><td><strong>{detail['top1_n']}/{detail['n_informative']}（{100*detail['top1']:.1f}%）</strong></td><td>选出 qpos 真实最高动作</td></tr>
+      <tr><td>选中 G0.5 correct</td><td>{detail['select_correct_n']}/{detail['n_informative']}（{100*detail['select_correct']:.1f}%）</td><td>只选 G0.5 原动作，不一定最优</td></tr>
+      <tr><td>Pairwise</td><td><strong>{detail['pairwise_n']}/{detail['pairwise_total']}（{100*detail['pairwise']:.1f}%）</strong></td><td>同状态两两比较</td></tr>
+      <tr><td>Pairwise 分类型</td><td>correct vs opposite {pt.get('correct_vs_opposite', {}).get('ok', '—')}/{pt.get('correct_vs_opposite', {}).get('n', '—')}；correct vs random {pt.get('correct_vs_random', {}).get('ok', '—')}/{pt.get('correct_vs_random', {}).get('n', '—')}；opposite vs random {pt.get('opposite_vs_random', {}).get('ok', '—')}/{pt.get('opposite_vs_random', {}).get('n', '—')}</td><td>错误集中在少数分支点</td></tr>
+      <tr><td>绝对校准</td><td>p 均值 {_f(detail['p1_mean'],3)} vs qpos {_f(detail['q1_mean'],3)}；MAE {_f(detail['p1_q1_mae'],3)}</td><td>只能排序，不能把 p 当真实进度</td></tr>
+      </tbody></table></div>
+      <p class="note">真实最优为 <code>correct</code> 的 {cb} 个点中选中 {cb_hit} 个；真实最优为 <code>random</code> 的 {rb} 个点中选中 {rb_hit} 个——说明不是简单偏爱 correct。Top-1 与 Pairwise 均高于旧 raw-scratch（5/8、19/23），并追平 C2 oracle state-delta（7/8、21/23）；但只有 8 个独立点，不能声称已解决多个 G0.5 候选间的排序。</p>
+'''
         score_html = f'''
       <h3>G0.5 离线动作排序（8 个 informative 点 / 23 对）</h3>
       <div class="table-wrap"><table><thead><tr><th>checkpoint</th><th>Top-1</th><th>Pairwise</th><th>Spearman Δp</th></tr></thead><tbody>
       {''.join(score_rows)}{base_rows}</tbody></table></div>
       <p class="note">最佳为 step 23k 的 <code>best.pt</code>：Top-1 7/8、Pairwise 21/23、Spearman 0.650；step 25k 后回落。样本很小（8 点），不能当强统计结论。</p>
+      {detail_html}
 '''
     mpc_html = ""
     if mpc:
@@ -89,10 +109,10 @@ def build_v33_results_card():
                 f"<td>{m['steps'][2]}</td><td><strong>{_f(m['mean_steps'],1)}</strong></td><td>{m['success']}/3</td></tr>"
             )
         mpc_html = f'''
-      <h3>task9 闭环 MPC（3 个初始状态 45/46/47，G0.5 AR 20k）</h3>
+      <h3>task9 闭环 MPC（参考，不用于判断打分准确率）</h3>
       <div class="table-wrap"><table><thead><tr><th>方法 / checkpoint</th><th>45</th><th>46</th><th>47</th><th>平均步数</th><th>成功</th></tr></thead><tbody>
       {''.join(mrows)}</tbody></table></div>
-      <p class="note">所有方法 3/3 成功。v3.3 最好的平均步数约 112.7–113.7，仍慢于旧 raw fine-tune 108.7 / raw from-scratch 109.7；离线 val/G0.5 排序的提升没有转化为闭环收益。</p>
+      <p class="note">MPC 仅作下游参考：所有方法 3/3 成功；v3.3 的平均步数约 112.7–113.7，与旧方法差异有限。打分能力的判断以上面的离线排序准确率为准。</p>
 '''
     return f'''
     <div class="card section-gap" id="panel-v33-results">
@@ -122,7 +142,7 @@ def build_v33_results_card():
         <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_g05_ranking.png" alt="v33 G0.5 ranking"><div class="figure-cap">G0.5 离线排序随训练步数；best_core 23k 最优</div></div>
         <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_mpc.png" alt="v33 MPC"><div class="figure-cap">task9 闭环 MPC：炉灶 qpos 与平均控制步</div></div>
       </div>
-      <p class="note"><strong>结论：</strong>规模训练把 val mean_core 从 0.6794 降到 0.3496（best 0.3221@23k）、branch full 0.6896→0.9566（best 0.9569@26k），但 branch dev 仍是 chance；G0.5 排序最佳点是 23k（7/8、21/23、0.650），闭环 MPC 没有超过旧 raw-scratch（113.0 vs 109.7；所有方法 3/3）。详见 <a href="reports/Task9_VJEPA_AR_Value_v33_scale实验报告.md">完整实验报告</a> 与 <a href="reports/task9_v33_8gpu_training_2026-12-26.md">性能报告</a>。</p>
+      <p class="note"><strong>结论：</strong>G0.5 离线打分（8 个 informative 点）以 step 23k 最好：<strong>Top-1 7/8（87.5%）、Pairwise 21/23（91.3%）、Spearman 0.650</strong>；选中 G0.5 correct 为 5/8，因为另外 2 个点真实最优是 random。绝对 p 值未校准（均值 0.653 vs qpos 0.217）。这支持世界模型做候选动作重排，但尚未验证多个 G0.5 采样候选间的排序。MPC 仅作参考。详见 <a href="reports/Task9_VJEPA_AR_Value_v33_scale实验报告.md">完整实验报告</a> 与 <a href="reports/task9_v33_8gpu_training_2026-12-26.md">性能报告</a>。</p>
     </div>
 '''
 

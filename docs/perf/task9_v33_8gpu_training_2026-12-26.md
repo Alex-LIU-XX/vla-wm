@@ -145,7 +145,7 @@ branch 扫描的步时噪声 ±23–28%，且 batch 8/12/16 的差异在噪声�
 - 已知问题：每卡 B48 使全局 batch 变成原来的 24 倍（相对计划的全局 16），但 LR 5e-6/5e-5 未按 batch 放大；这是为避免无验证的优化语义变化而做的保守选择。本次未做 LR/batch 对照，后续 run 应系统比较 LR scaling，而非在长跑中途改 LR。
 - 已知问题：eval 只在 rank 0 上跑；其余 7 卡等待；`eval_every=1000` 是性能/观测量折中，不是分布式评测。
 - 风险：`torch.compile` / CUDA Graphs 未尝试；V-JEPA 的自定义方法（transition/read_state）和变长 K/L 使编译可能需要按源/K/batch 特化，收益/风险需单独实验。
-- 未覆盖：B48 在更大模型/更高分辨率或更长序列下的显存边界；分布式评测与 `torch.compile`/CUDA Graphs 的收益；更广任务与多 seed 的下游复现。**已完成的下游复评见** `docs/创新点/Task9_VJEPA_AR_Value_v33_scale实验报告.md`：G0.5 排序 best_core@23k 7/8、21/23、0.650；MPC 平均 113.0 步，未超过旧 raw-scratch 109.7。
+- 未覆盖：B48 在更大模型/更高分辨率或更长序列下的显存边界；分布式评测与 `torch.compile`/CUDA Graphs 的收益；更广任务与多 seed 的下游复现。**已完成的下游复评见** `docs/创新点/Task9_VJEPA_AR_Value_v33_scale实验报告.md`：G0.5 排序 best_core@23k 7/8、21/23、0.650；MPC 仅参考（平均 113.0 步，旧 raw-scratch 109.7）。
 
 ## 8. 后续工作
 

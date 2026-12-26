@@ -1,6 +1,6 @@
 <div class="card">
       <h2>规模化配置与执行状态</h2>
-      <p class="card-sub">目标：在 task 9 成功数据 + 反事实分支 + 随机轨迹上扩大数据、加大 batch、延长训练，观察完全收敛；所有过程分统一用 Yuheng 4B 生成。截至 2026-12-26 09:54：82,454 帧数据已生成，过程分：Yuheng 完成，训练：已完成 · step 30,000；最近验证 step 30000: mean_core 0.3496，branch match_full 0.9566。训练平台：阿里云 PAI-DLC 单节点 8×L20X（DDP）。</p>
+      <p class="card-sub">目标：在 task 9 成功数据 + 反事实分支 + 随机轨迹上扩大数据、加大 batch、延长训练，观察完全收敛；所有过程分统一用 Yuheng 4B 生成。截至 2026-12-26 10:24：82,454 帧数据已生成，过程分：Yuheng 完成，训练：已完成 · step 30,000；最近验证 step 30000: mean_core 0.3496，branch match_full 0.9566。训练平台：阿里云 PAI-DLC 单节点 8×L20X（DDP）。</p>
       <div class="kpi">
         <div class="item"><span class="label">总帧数</span><span class="value">82,454</span><span class="hint">新采集 78,000 + demo 4,454</span></div>
         <div class="item"><span class="label">反事实分支</span><span class="value">70,000</span><span class="hint">1,000 点 × 3 类 × 23 个 L</span></div>
@@ -26,12 +26,12 @@
         <tr><td><strong>合计</strong></td><td><strong>15,454 帧</strong></td><td><strong>82,454 帧</strong></td><td>约 5.3 倍；有效分支 triplet 22,987</td></tr>
       </tbody></table></div>
       <p class="note">分支 train / val 按 episode 切分：900 / 100 个分支点，对应 20,687 / 2,300 个有效 triplet（共 22,987，13 个点因轨迹末尾不足 L 无效）。分支点覆盖整条轨迹，不再只取 20%–60% 段。</p>
-      <p class="note"><strong>实际构建：</strong>输出目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac/task9_v33_scale</code>；新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB），demo 4,454 帧复用 task9_20hz。当前 <code>jepa_ac</code> 共 86.3 GB，<code>/mnt/data</code> 剩余约 1760 GB。Yuheng 状态：Yuheng 完成；训练：已完成 · step 30,000。</p>
+      <p class="note"><strong>实际构建：</strong>输出目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac/task9_v33_scale</code>；新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB），demo 4,454 帧复用 task9_20hz。当前 <code>jepa_ac</code> 共 86.3 GB，<code>/mnt/data</code> 剩余约 1756 GB。Yuheng 状态：Yuheng 完成；训练：已完成 · step 30,000。</p>
     </div>
 
     <div class="card section-gap">
       <h2>2. 构建前存储基线：feature 缓存是大头</h2>
-      <p class="card-sub">以下为 82,454 帧新数据构建前的快照（不含 task9_v33_scale）：目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac</code> 约 <strong>14.8 GB</strong>。构建后含新数据共 86.3 GB，<code>/mnt/data</code> 剩余约 1760 GB。</p>
+      <p class="card-sub">以下为 82,454 帧新数据构建前的快照（不含 task9_v33_scale）：目录 <code>/mnt/data/wm_robust_vla_data/jepa_ac</code> 约 <strong>14.8 GB</strong>。构建后含新数据共 86.3 GB，<code>/mnt/data</code> 剩余约 1756 GB。</p>
       <div class="kpi">
         <div class="item"><span class="label">总占用</span><span class="value">14.8 GB</span><span class="hint">约 13.7 GiB</span></div>
         <div class="item"><span class="label">feature 缓存</span><span class="value" style="color:#dc2626">11.6 GB</span><span class="hint">78.6% · 大头</span></div>
@@ -111,7 +111,7 @@
         <tr><td>耗时</td><td>36.7 min</td><td>约 16–18 h（4090）</td><td>预计约 9–11 h（含评测；待首个 1k 评测确认）</td></tr>
         <tr><td>显存</td><td>—</td><td>B16 峰值 32.7 GB（4090 46 GB）</td><td>B48 demo K=6 约 <strong>105 GB</strong> / 143.8 GB（L20X）；branch12 约 18 GB</td></tr>
       </tbody></table></div>
-      <p class="note">实际新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB）；当前 <code>/mnt/data</code> 剩余约 1760 GB。DLC 作业使用 CPFS 代码快照、StarVLA 预建 venv 与容器路径 <code>/mnt/data/users/alex/...</code>；详见 <code>docs/guides/dlc-training/SKILL.md</code> 与 <code>docs/perf/task9_v33_8gpu_training_2026-12-26.md</code>。</p>
+      <p class="note">实际新数据 78,000 帧落盘 71.6 GB（feature 56.2 GB + raw 15.3 GB）；当前 <code>/mnt/data</code> 剩余约 1756 GB。DLC 作业使用 CPFS 代码快照、StarVLA 预建 venv 与容器路径 <code>/mnt/data/users/alex/...</code>；详见 <code>docs/guides/dlc-training/SKILL.md</code> 与 <code>docs/perf/task9_v33_8gpu_training_2026-12-26.md</code>。</p>
     </div>
 
     <div class="card section-gap">
@@ -174,14 +174,25 @@
       
       <h3>G0.5 离线动作排序（8 个 informative 点 / 23 对）</h3>
       <div class="table-wrap"><table><thead><tr><th>checkpoint</th><th>Top-1</th><th>Pairwise</th><th>Spearman Δp</th></tr></thead><tbody>
-      <tr><td>2,500 / step 2k</td><td>5/8</td><td>19/23</td><td>0.394</td></tr><tr><td>5,000 / step 5k</td><td>7/8</td><td>21/23</td><td>0.605</td></tr><tr><td>10,000 / step 10k</td><td>7/8</td><td>20/23</td><td>0.595</td></tr><tr><td>15,000 / step 15k</td><td>7/8</td><td>20/23</td><td>0.396</td></tr><tr><td>20,000 / step 20k</td><td>6/8</td><td>19/23</td><td>0.576</td></tr><tr><td>22,500 / step 22k</td><td>7/8</td><td>20/23</td><td>0.633</td></tr><tr><td>30,000 / step 30k</td><td>5/8</td><td>18/23</td><td>0.410</td></tr><tr><td>23,000 / best_core</td><td>7/8</td><td>21/23</td><td>0.650</td></tr><tr><td>26,000 / best_branch</td><td>5/8</td><td>18/23</td><td>0.482</td></tr><tr><td>C2 state-δ</td><td>5/8</td><td>19/23</td><td>0.646</td></tr><tr><td>v3.2 raw-scratch best_core</td><td>5/8</td><td>19/23</td><td>0.541</td></tr></tbody></table></div>
+      <tr><td>2,500 / step 2.5k</td><td>5/8</td><td>19/23</td><td>0.394</td></tr><tr><td>5,000 / step 5k</td><td>7/8</td><td>21/23</td><td>0.605</td></tr><tr><td>10,000 / step 10k</td><td>7/8</td><td>20/23</td><td>0.595</td></tr><tr><td>15,000 / step 15k</td><td>7/8</td><td>20/23</td><td>0.396</td></tr><tr><td>20,000 / step 20k</td><td>6/8</td><td>19/23</td><td>0.576</td></tr><tr><td>22,500 / step 22.5k</td><td>7/8</td><td>20/23</td><td>0.633</td></tr><tr><td>30,000 / step 30k</td><td>5/8</td><td>18/23</td><td>0.410</td></tr><tr><td>23,000 / best_core</td><td>7/8</td><td>21/23</td><td>0.650</td></tr><tr><td>26,000 / best_branch</td><td>5/8</td><td>18/23</td><td>0.482</td></tr><tr><td>C2 raw direct（state-δ ckpt）</td><td>5/8</td><td>19/23</td><td>0.646</td></tr><tr><td>v3.2 raw-scratch best_core</td><td>5/8</td><td>19/23</td><td>0.541</td></tr></tbody></table></div>
       <p class="note">最佳为 step 23k 的 <code>best.pt</code>：Top-1 7/8、Pairwise 21/23、Spearman 0.650；step 25k 后回落。样本很小（8 点），不能当强统计结论。</p>
+      
+      <h3 style="margin-top:16px">best.pt 的打分准确率拆解（8 informative 点）</h3>
+      <div class="table-wrap"><table><thead><tr><th>口径</th><th>结果</th><th>含义</th></tr></thead><tbody>
+      <tr><td>Top-1 true-best</td><td><strong>7/8（87.5%）</strong></td><td>选出 qpos 真实最高动作</td></tr>
+      <tr><td>选中 G0.5 correct</td><td>5/8（62.5%）</td><td>只选 G0.5 原动作，不一定最优</td></tr>
+      <tr><td>Pairwise</td><td><strong>21/23（91.3%）</strong></td><td>同状态两两比较</td></tr>
+      <tr><td>Pairwise 分类型</td><td>correct vs opposite 8/8；correct vs random 7/8；opposite vs random 6/7</td><td>错误集中在少数分支点</td></tr>
+      <tr><td>绝对校准</td><td>p 均值 0.653 vs qpos 0.217；MAE 0.437</td><td>只能排序，不能把 p 当真实进度</td></tr>
+      </tbody></table></div>
+      <p class="note">真实最优为 <code>correct</code> 的 6 个点中选中 5 个；真实最优为 <code>random</code> 的 2 个点中选中 2 个——说明不是简单偏爱 correct。Top-1 与 Pairwise 均高于旧 raw-scratch（5/8、19/23），并追平 C2 oracle state-delta（7/8、21/23）；但只有 8 个独立点，不能声称已解决多个 G0.5 候选间的排序。</p>
+
 
       
-      <h3>task9 闭环 MPC（3 个初始状态 45/46/47，G0.5 AR 20k）</h3>
+      <h3>task9 闭环 MPC（参考，不用于判断打分准确率）</h3>
       <div class="table-wrap"><table><thead><tr><th>方法 / checkpoint</th><th>45</th><th>46</th><th>47</th><th>平均步数</th><th>成功</th></tr></thead><tbody>
       <tr><td>G0.5 baseline</td><td>106</td><td>150</td><td>110</td><td><strong>122.0</strong></td><td>3/3</td></tr><tr><td>C2 state-δ MPC</td><td>97</td><td>140</td><td>103</td><td><strong>113.3</strong></td><td>3/3</td></tr><tr><td>raw fine-tune MPC</td><td>97</td><td>126</td><td>103</td><td><strong>108.7</strong></td><td>3/3</td></tr><tr><td>raw from-scratch MPC</td><td>106</td><td>119</td><td>104</td><td><strong>109.7</strong></td><td>3/3</td></tr><tr><td>v3.3 best (23k)</td><td>113</td><td>126</td><td>100</td><td><strong>113.0</strong></td><td>3/3</td></tr><tr><td>v3.3 step5k</td><td>102</td><td>135</td><td>104</td><td><strong>113.7</strong></td><td>3/3</td></tr><tr><td>v3.3 best branch (26k)</td><td>113</td><td>129</td><td>99</td><td><strong>113.7</strong></td><td>3/3</td></tr><tr><td>v3.3 last (30k)</td><td>113</td><td>126</td><td>99</td><td><strong>112.7</strong></td><td>3/3</td></tr></tbody></table></div>
-      <p class="note">所有方法 3/3 成功。v3.3 最好的平均步数约 112.7–113.7，仍慢于旧 raw fine-tune 108.7 / raw from-scratch 109.7；离线 val/G0.5 排序的提升没有转化为闭环收益。</p>
+      <p class="note">MPC 仅作下游参考：所有方法 3/3 成功；v3.3 的平均步数约 112.7–113.7，与旧方法差异有限。打分能力的判断以上面的离线排序准确率为准。</p>
 
       <div class="grid2" style="margin-top:14px">
         <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_loss_total.png" alt="v33 loss"><div class="figure-cap">train demo/random/branch loss（rolling mean）与验证</div></div>
@@ -189,7 +200,7 @@
         <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_g05_ranking.png" alt="v33 G0.5 ranking"><div class="figure-cap">G0.5 离线排序随训练步数；best_core 23k 最优</div></div>
         <div><img class="figimg" src="assets/figs/fig_task9_v33_scale_mpc.png" alt="v33 MPC"><div class="figure-cap">task9 闭环 MPC：炉灶 qpos 与平均控制步</div></div>
       </div>
-      <p class="note"><strong>结论：</strong>规模训练把 val mean_core 从 0.6794 降到 0.3496（best 0.3221@23k）、branch full 0.6896→0.9566（best 0.9569@26k），但 branch dev 仍是 chance；G0.5 排序最佳点是 23k（7/8、21/23、0.650），闭环 MPC 没有超过旧 raw-scratch（113.0 vs 109.7；所有方法 3/3）。详见 <a href="reports/Task9_VJEPA_AR_Value_v33_scale实验报告.md">完整实验报告</a> 与 <a href="reports/task9_v33_8gpu_training_2026-12-26.md">性能报告</a>。</p>
+      <p class="note"><strong>结论：</strong>G0.5 离线打分（8 个 informative 点）以 step 23k 最好：<strong>Top-1 7/8（87.5%）、Pairwise 21/23（91.3%）、Spearman 0.650</strong>；选中 G0.5 correct 为 5/8，因为另外 2 个点真实最优是 random。绝对 p 值未校准（均值 0.653 vs qpos 0.217）。这支持世界模型做候选动作重排，但尚未验证多个 G0.5 采样候选间的排序。MPC 仅作参考。详见 <a href="reports/Task9_VJEPA_AR_Value_v33_scale实验报告.md">完整实验报告</a> 与 <a href="reports/task9_v33_8gpu_training_2026-12-26.md">性能报告</a>。</p>
     </div>
 
     
